@@ -1,0 +1,30 @@
+﻿# IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Maven / Gradle
+target/
+build/
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# .NET
+bin/
+obj/
+*.user
+
+# Node
+node_modules/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs og lokale settings
+*.log
+*.env
+application-local.properties
