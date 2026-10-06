@@ -1,0 +1,401 @@
+/* /Components/Layout/MainLayout.razor.rz.scp.css */
+/* /Components/Pages/HomePage.razor.rz.scp.css */
+.home-page[b-ij5dp3kyux] {
+  width: 100%;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 65% 35%;
+}
+
+
+/* =========================
+   VENSTRE SIDE
+   ========================= */
+
+.left-side[b-ij5dp3kyux] {
+  position: relative;
+  min-height: 100vh;
+
+  background-image:
+      linear-gradient(
+          rgba(5, 25, 55, 0.55),
+          rgba(5, 25, 55, 0.55)
+      ),
+      url('/images/HomePage-ShiftMatch.png');
+
+  background-size: cover;
+  background-position: 86% center;
+  background-repeat: no-repeat;
+
+  color: white;
+  padding: 40px 36px;
+  box-sizing: border-box;
+}
+
+.left-side h2[b-ij5dp3kyux] {
+  margin-top: 40px;
+  margin-bottom: 10px;
+  font-size: 48px;
+  line-height: 1.05;
+}
+
+.left-side h2 span[b-ij5dp3kyux] {
+  color: #25a7ff;
+}
+
+.left-side > p[b-ij5dp3kyux] {
+  font-size: 17px;
+  max-width: 500px;
+  line-height: 1.6;
+  margin-top: 0;
+}
+
+
+/* =========================
+   BRAND / LOGO
+   ========================= */
+
+.brand[b-ij5dp3kyux] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo[b-ij5dp3kyux],
+.form-logo-icon[b-ij5dp3kyux] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-text[b-ij5dp3kyux] {
+  font-size: 28px;
+  font-weight: 700;
+  color: white;
+}
+
+.brand-text span[b-ij5dp3kyux] {
+  color: #1da1ff;
+}
+
+.form-logo[b-ij5dp3kyux] {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.form-logo-text[b-ij5dp3kyux] {
+  font-size: 28px;
+  font-weight: 700;
+  color: #111;
+}
+
+.form-logo-text span[b-ij5dp3kyux] {
+  color: #0b7cff;
+}
+
+.form-tagline[b-ij5dp3kyux] {
+  text-align: center;
+  font-size: 12px;
+  color: #8b95a3;
+  margin: 4px 0 28px;
+}
+
+
+/* =========================
+   KALENDER-IKON
+   ========================= */
+
+.calendar-icon[b-ij5dp3kyux] {
+  position: relative;
+  width: 26px;
+  height: 22px;
+
+  border: 3px solid #0b7cff;
+  border-radius: 6px;
+
+  box-sizing: border-box;
+}
+
+.calendar-icon[b-ij5dp3kyux]::before {
+  content: "";
+  position: absolute;
+
+  left: -3px;
+  right: -3px;
+  top: 5px;
+
+  height: 3px;
+
+  background: #0b7cff;
+}
+
+.calendar-icon[b-ij5dp3kyux]::after {
+  content: "";
+  position: absolute;
+
+  top: -7px;
+  left: 4px;
+
+  width: 4px;
+  height: 8px;
+
+  border-radius: 2px;
+  background: #0b7cff;
+
+  box-shadow: 10px 0 0 #0b7cff;
+}
+
+.calendar-icon span[b-ij5dp3kyux] {
+  position: absolute;
+
+  left: 5px;
+  top: 11px;
+
+  width: 3px;
+  height: 3px;
+
+  border-radius: 50%;
+  background: #0b7cff;
+
+  box-shadow:
+      6px 0 0 #0b7cff,
+      12px 0 0 #0b7cff,
+      0 6px 0 #0b7cff,
+      6px 6px 0 #0b7cff,
+      12px 6px 0 #0b7cff;
+}
+
+
+/* =========================
+   FEATURES
+   ========================= */
+
+.features[b-ij5dp3kyux] {
+  margin-top: 28px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.feature[b-ij5dp3kyux] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.feature-icon[b-ij5dp3kyux] {
+  width: 42px;
+  height: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 10px;
+
+  background: rgba(29, 117, 214, 0.28);
+
+  font-size: 20px;
+}
+
+.feature h3[b-ij5dp3kyux] {
+  margin: 0;
+  font-size: 15px;
+}
+
+.feature p[b-ij5dp3kyux] {
+  margin: 2px 0 0;
+
+  font-size: 12px;
+  color: #d7e0ea;
+}
+
+
+/* =========================
+   QUOTE BOX
+   ========================= */
+
+.quote-box[b-ij5dp3kyux] {
+  position: absolute;
+
+  left: 18px;
+  bottom: 38px;
+
+  width: 250px;
+  padding: 20px;
+
+  border-radius: 16px;
+
+  background: rgba(20, 39, 67, 0.78);
+  backdrop-filter: blur(8px);
+
+  color: white;
+}
+
+.quote-mark[b-ij5dp3kyux] {
+  margin-bottom: 6px;
+
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.quote-box p[b-ij5dp3kyux] {
+  margin: 0;
+
+  font-size: 15px;
+  line-height: 1.4;
+
+  color: white;
+}
+
+.quote-line[b-ij5dp3kyux] {
+  width: 32px;
+  height: 4px;
+
+  margin-top: 14px;
+
+  border-radius: 4px;
+
+  background: #1da1ff;
+}
+
+
+/* =========================
+   HØJRE SIDE
+   ========================= */
+
+.right-side[b-ij5dp3kyux] {
+  min-height: 100vh;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+
+  background: #edf3f8;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================
+   REGISTER CARD
+   ========================= */
+
+.register-card[b-ij5dp3kyux] {
+  width: 100%;
+  max-width: 540px;
+
+  padding: 38px 42px;
+
+  border-radius: 22px;
+
+  background: white;
+
+  box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.12);
+
+  box-sizing: border-box;
+}
+
+.register-card > h2[b-ij5dp3kyux] {
+  margin-bottom: 8px;
+  font-size: 30px;
+}
+
+.form-description[b-ij5dp3kyux] {
+  margin-bottom: 22px;
+
+  color: #7f8792;
+}
+
+.register-card label[b-ij5dp3kyux] {
+  display: block;
+
+  margin-bottom: 6px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.register-card input[type="text"][b-ij5dp3kyux],
+.register-card input[type="email"][b-ij5dp3kyux],
+.register-card input[type="password"][b-ij5dp3kyux] {
+  width: 100%;
+
+  padding: 12px 14px;
+  margin-bottom: 16px;
+
+  border: 1px solid #d8dee7;
+  border-radius: 8px;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================
+   TERMS
+   ========================= */
+
+.terms[b-ij5dp3kyux] {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  margin: 8px 0 20px;
+
+  font-size: 12px;
+}
+
+.terms a[b-ij5dp3kyux] {
+  color: #086cf0;
+  text-decoration: none;
+}
+
+
+/* =========================
+   KNAP
+   ========================= */
+
+.create-account-button[b-ij5dp3kyux] {
+  width: 100%;
+
+  padding: 14px;
+
+  border: none;
+  border-radius: 8px;
+
+  background: #0a6df0;
+  color: white;
+
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+
+/* =========================
+   LOGIN LINK
+   ========================= */
+
+.login-link[b-ij5dp3kyux] {
+  margin-top: 20px;
+
+  text-align: center;
+
+  font-size: 12px;
+  color: #7d8793;
+}
+
+.login-link a[b-ij5dp3kyux] {
+  color: #086cf0;
+
+  text-decoration: none;
+  font-weight: 600;
+}
