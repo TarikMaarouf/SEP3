@@ -1,0 +1,170 @@
+﻿.dashboard-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 250px 1fr;
+
+  background: #f4f7fb;
+}
+
+
+/* SIDEBAR */
+
+.sidebar {
+  min-height: 100vh;
+
+  background: #071d3d;
+
+  padding: 30px 20px;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+}
+
+.sidebar-logo {
+  color: #1687ff;
+
+  font-size: 24px;
+  font-weight: 700;
+
+  margin-bottom: 45px;
+}
+
+.sidebar-logo > span {
+  color: white;
+}
+
+.sidebar-logo .blue {
+  color: #1687ff;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+
+  gap: 10px;
+}
+
+.sidebar nav a {
+  color: #d8e2ef;
+
+  text-decoration: none;
+
+  padding: 13px 15px;
+
+  border-radius: 8px;
+
+  font-size: 14px;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+  background: #123b70;
+
+  color: white;
+}
+
+.logout {
+  margin-top: auto;
+
+  color: #b9c7d8;
+
+  text-decoration: none;
+
+  padding: 13px 15px;
+}
+
+
+/* CONTENT */
+
+.dashboard-content {
+  padding: 40px;
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  margin-bottom: 30px;
+}
+
+.dashboard-header h1 {
+  margin: 0;
+
+  font-size: 32px;
+}
+
+.dashboard-header p {
+  margin: 5px 0 0;
+
+  color: #7b8794;
+}
+
+.user-box {
+  background: white;
+
+  padding: 10px 18px;
+
+  border-radius: 10px;
+
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+
+/* KOMMENDE VAGTER */
+
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+
+  gap: 16px;
+}
+
+.upcoming-card {
+  background: white;
+
+  padding: 22px;
+
+  border-radius: 14px;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+}
+
+.shift-info h3 {
+  margin: 0 0 8px;
+
+  font-size: 20px;
+}
+
+.shift-info p {
+  margin: 3px 0;
+
+  font-size: 12px;
+  color: #7c8793;
+}
+
+
+/* STATUS */
+
+.status {
+  padding: 7px 12px;
+
+  border-radius: 20px;
+
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.assigned {
+  background: #dff4e7;
+  color: #25834c;
+}

@@ -1,0 +1,143 @@
+﻿@page "/profile"
+
+<PageTitle>Profil - ShiftMatch</PageTitle>
+
+<div class="dashboard-page">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            📅 <span>Shift<span class="blue">Match</span></span>
+        </div>
+
+        <nav>
+            <a href="/vikar-dashboard">Dashboard</a>
+            <a href="/available-shifts">Ledige vagter</a>
+            <a href="/my-applications">Mine ansøgninger</a>
+            <a href="/upcoming-shifts">Kommende vagter</a>
+            <a class="active" href="/profile">Profil</a>
+        </nav>
+
+        <a class="logout" href="/">Log ud</a>
+
+    </aside>
+
+
+    <main class="dashboard-content">
+
+        <div class="dashboard-header">
+
+            <div>
+                <h1>Profil</h1>
+                <p>Administrer dine oplysninger, kompetencer og tilgængelighed</p>
+            </div>
+
+            <div class="user-box">
+                Vikar
+            </div>
+
+        </div>
+
+
+        <div class="profile-grid">
+
+            <section class="profile-card">
+
+                <h2>Mine oplysninger</h2>
+
+                <label>Navn</label>
+                <input type="text" value="" />
+
+                <label>E-mail</label>
+                <input type="email" value="" />
+
+                <label>Rolle</label>
+                <input type="text" value="Vikar" disabled />
+
+            </section>
+
+
+            <section class="profile-card">
+
+                <h2>Kompetencer</h2>
+
+                <p class="section-description">
+                    Kompetencer bruges til at matche dig med relevante vagter.
+                </p>
+
+                <div class="competence-list">
+
+                    <div class="competence">
+                        Lagerarbejde
+                        <button type="button">×</button>
+                    </div>
+
+                    <div class="competence">
+                        Truckcertifikat
+                        <button type="button">×</button>
+                    </div>
+
+                    <div class="competence">
+                        Kundeservice
+                        <button type="button">×</button>
+                    </div>
+
+                </div>
+
+                <div class="add-competence">
+                    <input type="text" placeholder="Tilføj kompetence" />
+                    <button type="button">Tilføj</button>
+                </div>
+
+            </section>
+
+
+            <section class="profile-card availability-card">
+
+                <h2>Tilgængelighed</h2>
+
+                <p class="section-description">
+                    Angiv en periode, hvor du kan arbejde.
+                    Perioden bruges til at vurdere, hvilke vagter der passer til din tilgængelighed.
+                </p>
+
+                <div class="availability-grid">
+
+                    <div class="availability-field">
+                        <label>Fra dato</label>
+                        <input type="date" />
+                    </div>
+
+                    <div class="availability-field">
+                        <label>Fra tidspunkt</label>
+                        <input type="time" />
+                    </div>
+
+                    <div class="availability-field">
+                        <label>Til dato</label>
+                        <input type="date" />
+                    </div>
+
+                    <div class="availability-field">
+                        <label>Til tidspunkt</label>
+                        <input type="time" />
+                    </div>
+
+                </div>
+
+                <div class="availability-example">
+                    Eksempel: 10. oktober kl. 08:00 til 12. oktober kl. 18:00
+                </div>
+
+            </section>
+
+        </div>
+
+
+        <button class="save-button" type="button">
+            Gem ændringer
+        </button>
+
+    </main>
+
+</div>
