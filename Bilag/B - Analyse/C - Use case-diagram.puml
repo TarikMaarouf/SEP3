@@ -1,0 +1,35 @@
+@startuml
+' ShiftMatch – Use case-diagram (Analysedokument, afsnit 4.3)
+left to right direction
+skinparam packageStyle rectangle
+
+actor "A1 Vikar" as A1
+actor "A2 Arbejdsgiver" as A2
+
+rectangle "ShiftMatch" {
+  usecase "UC-1 Opret konto" as UC1
+  usecase "UC-2 Log ind" as UC2
+  usecase "UC-3 Vedligehold profil" as UC3
+  usecase "UC-6 Find ledig vagt" as UC6
+  usecase "UC-7 Ansøg om vagt" as UC7
+  usecase "UC-8 Følg egne ansøgninger" as UC8
+  usecase "UC-4 Opret vagt" as UC4
+  usecase "UC-5 Se egne vagter" as UC5
+  usecase "UC-9 Behandl ansøgere" as UC9
+}
+
+' Vikar
+A1 -- UC1
+A1 -- UC2
+A1 -- UC3
+A1 -- UC6
+A1 -- UC7
+A1 -- UC8
+
+' Arbejdsgiver
+UC1 -- A2
+UC2 -- A2
+UC4 -- A2
+UC5 -- A2
+UC9 -- A2
+@enduml

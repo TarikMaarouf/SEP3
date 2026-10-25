@@ -1,0 +1,13 @@
+@startuml
+actor "A1 Vikar" as Aktoer
+participant System
+
+Aktoer -> System : hentLedigeVagter(kunPassende)
+alt der findes ledige vagter (trin 2)
+  System --> Aktoer : ledige vagter med starttidspunkt i fremtiden
+  Aktoer -> System : hentVagtDetaljer(vagt)
+  System --> Aktoer : tidsrum, beskrivelse, kompetencekrav, arbejdsgiver og opfyldte krav
+else der findes ingen ledige vagter (2a)
+  System --> Aktoer : besked om, at der ikke er ledige vagter
+end
+@enduml

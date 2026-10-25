@@ -1,0 +1,15 @@
+@startuml
+actor "A1 Vikar" as Aktoer
+participant System
+
+Aktoer -> System : ansøgOmVagt(vagt)
+alt ansøgningen er gyldig (trin 2-5)
+  System --> Aktoer : ansøgning registreret med status afventer
+else vagten er ikke ledig eller er startet (2a)
+  System --> Aktoer : afvist med forklarende besked
+else vikaren har allerede ansøgt (3a)
+  System --> Aktoer : afvist med forklarende besked
+else vagten overlapper en tildelt vagt (4a)
+  System --> Aktoer : afvist med besked om overlappet
+end
+@enduml

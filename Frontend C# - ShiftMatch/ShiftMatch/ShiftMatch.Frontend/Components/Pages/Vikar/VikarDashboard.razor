@@ -1,0 +1,110 @@
+﻿@page "/vikar-dashboard"
+
+<PageTitle>Vikar Dashboard - ShiftMatch</PageTitle>
+
+<div class="dashboard-page">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            📅 <span>Shift<span class="blue">Match</span></span>
+        </div>
+
+        <nav>
+            <a class="active" href="/vikar-dashboard">Dashboard</a>
+            <a href="/available-shifts">Ledige vagter</a>
+            <a href="/my-applications">Mine ansøgninger</a>
+            <a href="/upcoming-shifts">Kommende vagter</a>
+            <a href="/profile">Profil</a>
+        </nav>
+
+        <a class="logout" href="/">Log ud</a>
+
+    </aside>
+
+
+    <main class="dashboard-content">
+
+        <div class="dashboard-header">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Velkommen tilbage</p>
+            </div>
+
+            <div class="user-box">
+                Vikar
+            </div>
+        </div>
+
+
+        <div class="overview">
+
+            <div class="overview-card">
+                <span>Ledige vagter</span>
+                <strong>5</strong>
+                <p>Vagter du kan ansøge om</p>
+            </div>
+
+            <div class="overview-card">
+                <span>Afventende ansøgninger</span>
+                <strong>2</strong>
+                <p>Venter på arbejdsgiver</p>
+            </div>
+
+            <div class="overview-card">
+                <span>Kommende vagter</span>
+                <strong>1</strong>
+                <p>Godkendte vagter</p>
+            </div>
+
+        </div>
+
+
+        <section class="dashboard-section">
+
+            <div class="section-header">
+                <h2>Mine ansøgninger</h2>
+                <a href="#">Se alle</a>
+            </div>
+
+            <div class="shift-row">
+                <div>
+                    <strong>Lagerarbejde</strong>
+                    <p>8. oktober · 08:00 - 16:00 · Aarhus</p>
+                </div>
+
+                <span class="status waiting">Afventer</span>
+            </div>
+
+            <div class="shift-row">
+                <div>
+                    <strong>Butiksmedarbejder</strong>
+                    <p>10. oktober · 12:00 - 18:00 · Horsens</p>
+                </div>
+
+                <span class="status approved">Godkendt</span>
+            </div>
+
+        </section>
+
+
+        <section class="dashboard-section">
+
+            <div class="section-header">
+                <h2>Kommende vagter</h2>
+            </div>
+
+            <div class="shift-row">
+                <div>
+                    <strong>Butiksmedarbejder</strong>
+                    <p>10. oktober · 12:00 - 18:00 · Horsens</p>
+                </div>
+
+                <span class="status approved">Tildelt</span>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>

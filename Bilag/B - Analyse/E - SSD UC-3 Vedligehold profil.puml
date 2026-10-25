@@ -1,0 +1,30 @@
+@startuml
+actor "A1 Vikar" as Aktoer
+participant System
+
+Aktoer -> System : hentProfil()
+System --> Aktoer : kompetencer og tidsrum for tilgængelighed
+loop indtil profilen er opdateret (trin 7)
+  alt tilføj kompetence (trin 3)
+    Aktoer -> System : tilføjKompetence(kompetence)
+    alt kompetencen er ny (trin 4)
+      System --> Aktoer : kompetence registreret
+    else kompetencen er allerede registreret (4a)
+      System --> Aktoer : afvist: allerede registreret
+    end
+  else fjern kompetence (3a)
+    Aktoer -> System : fjernKompetence(kompetence)
+    System --> Aktoer : kompetence fjernet
+  else tilføj tidsrum (trin 5)
+    Aktoer -> System : tilføjTilgængelighed(start, slut)
+    alt tidsrummet er gyldigt (trin 6)
+      System --> Aktoer : tidsrum registreret
+    else slut ligger ikke efter start (6a)
+      System --> Aktoer : afvist med forklarende besked
+    end
+  else fjern tidsrum (5a)
+    Aktoer -> System : fjernTilgængelighed(tidsrum)
+    System --> Aktoer : tidsrum fjernet
+  end
+end
+@enduml
