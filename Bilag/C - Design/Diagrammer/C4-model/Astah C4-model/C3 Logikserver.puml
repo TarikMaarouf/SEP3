@@ -1,0 +1,38 @@
+@startuml
+!include <C4/C4_Component>
+HIDE_STEREOTYPE()
+UpdateElementStyle("person", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("system", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("container", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("component", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateRelStyle($textColor="#000000", $lineColor="#000000")
+skinparam wrapWidth 160
+Container(web, "Webserver", "C#, Blazor Web App", "Brugergrænseflade")
+Container_Boundary(logik, "Logikserver (Java, Spring Boot)") {
+  Component(rest, "REST API", "Spring Web", "Konto-, Profil-, Vagt- og AnsøgningController. Modtager systemoperationerne og returnerer svar og fejlbeskeder.")
+  Component(sik, "Sikkerhed", "Spring Security", "Login, kontrol af bruger og rolle ved hvert kald og hashing af adgangskoder.")
+  Component(konto, "Kontoservice", "Spring", "Opret konto og log ind.")
+  Component(profil, "Profilservice", "Spring", "Vikarens kompetencer og tilgængelighed.")
+  Component(vagt, "Vagtservice", "Spring", "Opret vagt, egne vagter, ledige vagter og vagtdetaljer.")
+  Component(ans, "Ansøgningsservice", "Spring", "Ansøg, egne ansøgninger, ansøgere, vurdering, godkend og afvis.")
+  Component(mk, "Matchingklient", "gRPC-klient", "Genereret ud fra .proto-kontrakten. Sender vagt og vikarer til matchingserveren.")
+  Component(repo, "Repositories", "Spring Data JPA", "Læser og skriver brugere, kompetencer, tilgængelighed, vagter og ansøgninger.")
+}
+Container(match, "Matchingserver", "C#, .NET", "Vurdering af vikarer")
+ContainerDb(db, "Database", "PostgreSQL", "Data")
+Rel(web, rest, "Kalder", "REST/JSON over HTTPS")
+Rel(rest, sik, "Kontrollerer bruger og rolle")
+Rel(rest, konto, "Kalder")
+Rel(rest, profil, "Kalder")
+Rel(rest, vagt, "Kalder")
+Rel(rest, ans, "Kalder")
+Rel(konto, sik, "Hasher og kontrollerer adgangskode")
+Rel(vagt, mk, "Vurdering af vikar mod vagt")
+Rel(ans, mk, "Vurdering af ansøgere")
+Rel(konto, repo, "Bruger")
+Rel(profil, repo, "Bruger")
+Rel(vagt, repo, "Bruger")
+Rel(ans, repo, "Bruger")
+Rel(mk, match, "Kalder", "gRPC")
+Rel(repo, db, "Læser og skriver", "SQL over TCP")
+@enduml

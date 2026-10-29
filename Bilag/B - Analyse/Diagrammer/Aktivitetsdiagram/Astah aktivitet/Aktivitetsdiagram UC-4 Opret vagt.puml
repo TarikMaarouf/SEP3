@@ -1,0 +1,27 @@
+@startuml
+|A2 Arbejdsgiver|
+start
+:Vælger at oprette en ny vagt (trin 1);
+repeat
+  |A2 Arbejdsgiver|
+  :Angiver starttidspunkt, sluttidspunkt og en beskrivelse af opgaven (trin 2);
+  :Angiver nul, et eller flere kompetencekrav (trin 3);
+  :Bekræfter oprettelsen (trin 4);
+  |System|
+  :Validerer vagtens oplysninger (trin 5);
+  if (Mangler en obligatorisk oplysning?) then (ja (5c))
+    :Afviser oprettelsen og oplyser, hvilken oplysning der mangler;
+  else (nej)
+    if (Ligger sluttidspunktet efter starttidspunktet?) then (nej (5a))
+      :Afviser oprettelsen med en forklarende besked;
+    else (ja)
+      if (Ligger starttidspunktet i fortiden?) then (ja (5b))
+        :Afviser oprettelsen med en forklarende besked;
+      else (nej)
+      endif
+    endif
+  endif
+repeat while (Blev oprettelsen afvist?) is (ja) not (nej)
+:Registrerer vagten med status ledig og bekræfter oprettelsen (trin 6);
+stop
+@enduml

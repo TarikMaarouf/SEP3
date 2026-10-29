@@ -1,0 +1,26 @@
+@startuml
+actor "A2 Arbejdsgiver" as Aktoer
+participant System
+
+Aktoer -> System : hentAnsøgere(vagt)
+alt der er relevante ansøgere (trin 2-3)
+  System --> Aktoer : ansøgere markeret som relevante eller ikke relevante
+else ingen ansøgere er relevante (3a)
+  System --> Aktoer : ansøgere markeret som ikke relevante og besked om, at ingen er relevante
+end
+loop indtil en ansøger er godkendt
+  Aktoer -> System : hentVurdering(ansøgning)
+  System --> Aktoer : opfyldte kompetencekrav og tilgængelighed
+  alt arbejdsgiveren godkender (trin 6)
+    Aktoer -> System : godkendAnsøgning(ansøgning)
+    alt ingen overlap (trin 7-8)
+      System --> Aktoer : vagt tildelt, øvrige ansøgninger afvist
+    else ansøgeren er tildelt en overlappende vagt (7a)
+      System --> Aktoer : afvist med forklarende besked
+    end
+  else arbejdsgiveren afviser (6a)
+    Aktoer -> System : afvisAnsøgning(ansøgning)
+    System --> Aktoer : ansøgning afvist
+  end
+end
+@enduml

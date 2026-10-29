@@ -1,0 +1,7 @@
+@startuml
+actor "A1 Vikar" as Aktoer
+participant System
+
+Aktoer -> System : hentEgneAnsøgninger()
+System --> Aktoer : ansøgninger med status samt kommende vagter med tidsrum og arbejdsgiver
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+|A1 Vikar|
+start
+:Åbner sin profil (trin 1);
+|System|
+:Viser registrerede kompetencer og tidsrum for tilgængelighed (trin 2);
+repeat
+  |A1 Vikar|
+  if (Tilføjer eller fjerner en kompetence?) then (tilføjer (trin 3))
+    |System|
+    if (Er kompetencen allerede registreret?) then (nej)
+      :Registrerer kompetencen og viser den på profilen (trin 4);
+    else (ja (4a))
+      :Registrerer den ikke igen og oplyser vikaren om det;
+    endif
+  else (fjerner (3a))
+    |System|
+    :Fjerner kompetencen, så den ikke længere indgår i vurderingen af relevante ansøgere;
+  endif
+  repeat
+    |A1 Vikar|
+    if (Tilføjer eller fjerner et tidsrum?) then (tilføjer (trin 5))
+      :Angiver starttidspunkt og sluttidspunkt;
+      |System|
+      if (Ligger sluttidspunktet efter starttidspunktet?) then (ja)
+        :Registrerer tidsrummet og viser det på profilen (trin 6);
+      else (nej (6a))
+        :Afviser tidsrummet med en forklarende besked;
+      endif
+    else (fjerner (5a))
+      |System|
+      :Fjerner tidsrummet, så det ikke længere indgår i vurderingen af relevante ansøgere;
+    endif
+  repeat while (Blev tidsrummet afvist?) is (ja) not (nej)
+  |A1 Vikar|
+repeat while (Er profilen opdateret? (trin 7)) is (nej) not (ja)
+stop
+@enduml

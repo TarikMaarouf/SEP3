@@ -1,0 +1,32 @@
+@startuml
+|A2 Arbejdsgiver|
+start
+:Vælger en af sine ledige vagter og vælger at se ansøgerne (trin 1);
+|System|
+:Vurderer hver ansøger ud fra vagtens kompetencekrav og ansøgerens tilgængelighed (trin 2);
+repeat
+  |System|
+  :Viser ansøgerne: relevante er markeret og vises først, øvrige er markeret som ikke relevante (trin 3, D6);
+  if (Er nogen ansøgere relevante?) then (nej (3a))
+    :Oplyser tydeligt, at ingen ansøgere er relevante;
+  else (ja)
+  endif
+  |A2 Arbejdsgiver|
+  :Vælger en ansøger, også en markeret som ikke relevant (trin 4, D6);
+  |System|
+  :Viser for hvert kompetencekrav, om ansøgeren opfylder det, og om tilgængeligheden dækker hele vagten (trin 5);
+  |A2 Arbejdsgiver|
+  if (Godkender eller afviser ansøgeren?) then (godkender (trin 6))
+    |System|
+    if (Er ansøgeren i mellemtiden tildelt en overlappende vagt? (trin 7)) then (nej)
+      :Tildeler vagten: vagten får status tildelt, ansøgningen status godkendt og øvrige afventende ansøgninger status afvist. Bekræfter tildelingen (trin 8);
+    else (ja (7a))
+      :Afviser godkendelsen med en forklarende besked;
+    endif
+  else (afviser (6a))
+    |System|
+    :Giver ansøgningen status afvist, og vagten forbliver ledig;
+  endif
+repeat while (Er vagten tildelt?) is (nej) not (ja)
+stop
+@enduml

@@ -1,0 +1,69 @@
+@startuml
+abstract class Bruger <<Entity>> {
+  - id : Long
+  - navn : String
+  - email : String
+  - adgangskodeHash : String
+  + {abstract} getRolle() : Rolle
+}
+class Vikar <<Entity>> {
+  + tilfoejKompetence(kompetence : Kompetence) : void
+  + fjernKompetence(kompetenceId : Long) : void
+  + tilfoejTilgaengelighed(tidsrum : Tidsrum) : Tilgaengelighed
+  + fjernTilgaengelighed(tilgaengelighedId : Long) : void
+}
+class Arbejdsgiver <<Entity>>
+class Kompetence <<Entity>> {
+  - id : Long
+  - navn : String
+  + {static} normaliser(navn : String) : String
+}
+class Tidsrum <<Embeddable>> {
+  - start : OffsetDateTime
+  - slut : OffsetDateTime
+  + Tidsrum(start : OffsetDateTime, slut : OffsetDateTime)
+  + overlapper(andet : Tidsrum) : boolean
+}
+class Tilgaengelighed <<Entity>> {
+  - id : Long
+}
+class Vagt <<Entity>> {
+  - id : Long
+  - beskrivelse : String
+  - status : Vagtstatus
+  - version : Long
+  + erLedig(nu : OffsetDateTime) : boolean
+  + antalAnsoegninger() : int
+  + tildel(ansoegning : Ansoegning) : void
+}
+class Ansoegning <<Entity>> {
+  - id : Long
+  - status : Ansoegningsstatus
+  + godkend() : void
+  + afvis() : void
+}
+enum Rolle {
+  VIKAR
+  ARBEJDSGIVER
+}
+enum Vagtstatus {
+  LEDIG
+  TILDELT
+}
+enum Ansoegningsstatus {
+  AFVENTER
+  GODKENDT
+  AFVIST
+}
+Bruger <|-- Vikar
+Bruger <|-- Arbejdsgiver
+Bruger ..> Rolle
+Arbejdsgiver "1" -- "0..*" Vagt : opretter >
+Vikar "0..*" --> "0..*" Kompetence : kompetencer
+Vagt "0..*" --> "0..*" Kompetence : kompetencekrav
+Vikar "1" *-- "0..*" Tilgaengelighed : tilgaengelighed
+Vikar "1" -- "0..*" Ansoegning : indsender >
+Vagt "1" -- "0..*" Ansoegning : modtager >
+Tilgaengelighed *-- "1" Tidsrum : tidsrum
+Vagt *-- "1" Tidsrum : tidsrum
+@enduml

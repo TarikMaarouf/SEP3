@@ -1,0 +1,39 @@
+@startuml
+actor "A1 Vikar" as Vikar
+participant "Vagtdetaljer" as Side
+participant "AnsoegningKlient" as Klient
+participant "AnsoegningController" as Ctrl
+participant "Ansoegningsservice" as Svc
+participant "Repositories" as Repo
+database "PostgreSQL" as DB
+
+Vikar -> Side : vælger at ansøge (trin 1)
+Side -> Klient : AnsoegOmVagtAsync(vagtId)
+Klient -> Ctrl : POST /api/vagter/{id}/ansoegninger + token
+Ctrl -> Svc : ansoegOmVagt(vikarId, vagtId)
+Svc -> Repo : findById(vagtId)
+Repo -> DB : SELECT vagt
+Repo --> Svc : vagt
+Svc -> Svc : vagt.erLedig(nu) (trin 2)
+Svc -> Repo : existsByVikarIdAndVagtId(vikarId, vagtId) (trin 3)
+Repo -> DB : SELECT
+Repo --> Svc : true eller false
+Svc -> Repo : findByVikarId(vikarId)
+Repo -> DB : SELECT ansøgninger
+Repo --> Svc : vikarens ansøgninger
+Svc -> Svc : tidsrum.overlapper(...) for hver tildelt vagt (trin 4, D3)
+alt alle kontroller er opfyldt
+  Svc -> Repo : save(ny Ansoegning med status AFVENTER) (trin 5)
+  Repo -> DB : INSERT
+  Svc --> Ctrl : ansøgning
+  Ctrl --> Klient : 201 Ansøgning
+  Klient --> Side : Ansøgning
+  Side --> Vikar : bekræfter ansøgningen
+else vagten er ikke ledig eller er startet (2a)
+  Ctrl --> Klient : 409 Fejl {VAGT_IKKE_LEDIG}
+else vikaren har allerede ansøgt (3a)
+  Ctrl --> Klient : 409 Fejl {ALLEREDE_ANSOEGT}
+else vagten overlapper en tildelt vagt (4a)
+  Ctrl --> Klient : 409 Fejl {OVERLAP}
+end
+@enduml

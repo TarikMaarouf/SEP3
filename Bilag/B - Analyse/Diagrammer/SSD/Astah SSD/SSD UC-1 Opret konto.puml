@@ -1,0 +1,13 @@
+@startuml
+actor "A1 Vikar / A2 Arbejdsgiver" as Aktoer
+participant System
+
+Aktoer -> System : opretKonto(navn, e-mail, adgangskode, rolle)
+alt oplysningerne er gyldige
+  System --> Aktoer : konto oprettet med den valgte rolle
+else e-mailen er allerede registreret
+  System --> Aktoer : afvist med forklarende besked
+else et obligatorisk felt mangler
+  System --> Aktoer : afvist med besked om, hvilket felt der mangler
+end
+@enduml

@@ -1,0 +1,57 @@
+@startuml
+hide circle
+skinparam linetype ortho
+entity "bruger" as bruger {
+  * id : BIGSERIAL <<PK>>
+  --
+  * navn : VARCHAR(100)
+  * email : VARCHAR(254) <<unik>>
+  * adgangskode_hash : VARCHAR(100)
+  * rolle : VARCHAR(20)
+}
+entity "kompetence" as kompetence {
+  * id : BIGSERIAL <<PK>>
+  --
+  * navn : VARCHAR(100) <<unik>>
+}
+entity "vikar_kompetence" as vk {
+  * vikar_id : BIGINT <<PK, FK>>
+  * kompetence_id : BIGINT <<PK, FK>>
+}
+entity "tilgaengelighed" as tg {
+  * id : BIGSERIAL <<PK>>
+  --
+  * vikar_id : BIGINT <<FK>>
+  * starttidspunkt : TIMESTAMPTZ
+  * sluttidspunkt : TIMESTAMPTZ
+}
+entity "vagt" as vagt {
+  * id : BIGSERIAL <<PK>>
+  --
+  * arbejdsgiver_id : BIGINT <<FK>>
+  * starttidspunkt : TIMESTAMPTZ
+  * sluttidspunkt : TIMESTAMPTZ
+  * beskrivelse : TEXT
+  * status : VARCHAR(10)
+  * version : BIGINT
+}
+entity "vagt_kompetencekrav" as vkk {
+  * vagt_id : BIGINT <<PK, FK>>
+  * kompetence_id : BIGINT <<PK, FK>>
+}
+entity "ansoegning" as ans {
+  * id : BIGSERIAL <<PK>>
+  --
+  * vikar_id : BIGINT <<FK>>
+  * vagt_id : BIGINT <<FK>>
+  * status : VARCHAR(10)
+}
+bruger ||--o{ vk : "vikar"
+kompetence ||--o{ vk
+bruger ||--o{ tg : "vikar"
+bruger ||--o{ vagt : "arbejdsgiver"
+vagt ||--o{ vkk
+kompetence ||--o{ vkk
+bruger ||--o{ ans : "vikar"
+vagt ||--o{ ans
+@enduml

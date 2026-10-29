@@ -1,0 +1,39 @@
+@startuml
+participant "AnsoegningKlient" as Klient
+participant "AnsoegningController" as Ctrl
+participant "Ansoegningsservice" as Svc
+participant "Repositories" as Repo
+participant "Vagt" as Vagt
+database "PostgreSQL" as DB
+
+[-> Klient : GodkendAnsoegningAsync(ansoegningId) (trin 6)
+Klient -> Ctrl : POST /api/ansoegninger/{id}/godkendelse + token
+Ctrl -> Svc : godkendAnsoegning(arbejdsgiverId, ansoegningId)
+Svc -> DB : BEGIN transaktion
+Svc -> Repo : findById(ansoegningId)
+Repo --> Svc : ansøgning med vagt (version v)
+Svc -> Repo : laasVikar(vikarId)
+Repo -> DB : SELECT ... FOR UPDATE
+Repo --> Svc : vikar
+Svc -> Svc : status er AFVENTER, og vagten er ledig
+Svc -> Svc : overlap med vikarens tildelte vagter (trin 7, D3)
+alt alle kontroller er opfyldt
+  Svc -> Vagt : tildel(ansøgning) (trin 8)
+  Vagt -> Vagt : status TILDELT, ansøgning GODKENDT,\nøvrige afventende ansøgninger AFVIST
+  Svc -> DB : UPDATE vagt ... WHERE version = v og COMMIT
+  alt vagten er ikke ændret siden læsningen
+    Svc --> Ctrl : vagt
+    Ctrl --> Klient : 200 Tildeling
+    [<-- Klient : Tildeling
+  else en anden godkendelse er gennemført i mellemtiden
+    Svc -> DB : ROLLBACK
+    Ctrl --> Klient : 409 Fejl {VAGT_IKKE_LEDIG}
+  end
+else ansøgeren er tildelt en overlappende vagt (7a)
+  Svc -> DB : ROLLBACK
+  Ctrl --> Klient : 409 Fejl {OVERLAP}
+else ansøgningen er ikke afventende, eller vagten er ikke ledig
+  Svc -> DB : ROLLBACK
+  Ctrl --> Klient : 409 Fejl {ANSOEGNING_IKKE_AFVENTER eller VAGT_IKKE_LEDIG}
+end
+@enduml

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/matchingserver/">
+    <Project Path="matchingserver/ShiftMatch.Matching.Tests/ShiftMatch.Matching.Tests.csproj" />
+    <Project Path="matchingserver/ShiftMatch.Matching/ShiftMatch.Matching.csproj" />
+  </Folder>
+  <Folder Name="/webserver/">
+    <Project Path="webserver/ShiftMatch.Web/ShiftMatch.Web.csproj" />
+  </Folder>
+</Solution>
