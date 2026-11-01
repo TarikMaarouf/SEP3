@@ -1,0 +1,46 @@
+﻿# ---- IDE: Rider / IntelliJ ----
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# ---- IDE: Visual Studio ----
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ---- .NET build ----
+bin/
+obj/
+*.nupkg
+
+# ---- Java build: Maven / Gradle ----
+target/
+build/
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---- Astah ----
+*.asta.lock
+*.asta.bak
+*.jude.lock
+
+# ---- Office: midlertidige låsefiler ----
+~$*
+*.tmp
+.~lock.*#
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Logs og lokale indstillinger ----
+*.log
+.env
+*.env
+appsettings.Local.json
+application-local.properties
