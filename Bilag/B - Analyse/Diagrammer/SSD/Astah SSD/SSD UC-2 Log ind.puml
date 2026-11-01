@@ -1,0 +1,11 @@
+@startuml
+actor "A1 Vikar / A2 Arbejdsgiver" as Aktoer
+participant System
+
+Aktoer -> System : logInd(e-mail, adgangskode)
+alt loginoplysningerne er korrekte
+  System --> Aktoer : adgang til funktionerne for brugerens rolle
+else loginoplysningerne er forkerte
+  System --> Aktoer : afvist, uden at det fremgår, om e-mailen findes
+end
+@enduml

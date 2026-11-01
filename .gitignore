@@ -28,7 +28,7 @@ build/
 *.asta.bak
 *.jude.lock
 
-# ---- Office: midlertidige låsefiler ----
+# ---- Office: midlertidige laasefiler ----
 ~$*
 *.tmp
 .~lock.*#

@@ -1,0 +1,9 @@
+@startuml
+|A1 Vikar|
+start
+:Åbner sine ansøgninger og kommende vagter;
+|System|
+:Viser ansøgningerne med status afventer, godkendt eller afvist;
+:Viser kommende vagter med tidsrum og arbejdsgiver;
+stop
+@enduml

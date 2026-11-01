@@ -1,0 +1,12 @@
+@startuml
+|A1 Vikar / A2 Arbejdsgiver|
+start
+:Angiver e-mail og adgangskode;
+|System|
+if (Er loginoplysningerne korrekte?) then (ja)
+  :Giver adgang til de funktioner, der hører til brugerens rolle;
+else (nej)
+  :Afviser forsøget, uden at det fremgår, om e-mailen findes i systemet;
+endif
+stop
+@enduml

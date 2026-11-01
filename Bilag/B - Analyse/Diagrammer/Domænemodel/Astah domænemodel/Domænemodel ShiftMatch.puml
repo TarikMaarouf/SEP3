@@ -1,0 +1,45 @@
+@startuml
+abstract class Bruger {
+  navn
+  e-mail
+  adgangskode
+}
+class Vikar
+class Arbejdsgiver
+class Kompetence {
+  navn
+}
+class Tilgængelighed {
+  starttidspunkt
+  sluttidspunkt
+}
+class Vagt {
+  starttidspunkt
+  sluttidspunkt
+  beskrivelse
+  status : Vagtstatus
+}
+class Ansøgning {
+  status : Ansøgningsstatus
+  /relevant
+}
+enum Vagtstatus {
+  Ledig
+  Tildelt
+}
+enum Ansøgningsstatus {
+  Afventer
+  Godkendt
+  Afvist
+}
+
+Bruger <|-- Vikar
+Bruger <|-- Arbejdsgiver
+Arbejdsgiver "1" -- "0..*" Vagt : opretter >
+Vikar "0..*" -- "0..*" Kompetence : har >
+Vagt "0..*" -- "0..*" Kompetence : kræver >
+Vikar "1" -- "0..*" Tilgængelighed : angiver >
+Vikar "1" -- "0..*" Ansøgning : indsender >
+Vagt "1" -- "0..*" Ansøgning : modtager >
+
+@enduml

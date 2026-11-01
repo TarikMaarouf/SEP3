@@ -1,0 +1,22 @@
+@startuml
+|A1 Vikar|
+start
+:Åbner oversigten over ledige vagter (trin 1);
+|System|
+if (Findes der ledige vagter?) then (ja)
+  :Viser alle vagter med status ledig og et starttidspunkt i fremtiden (trin 2);
+  |A1 Vikar|
+  if (Vælger kun at se vagter, der passer?) then (ja (2b))
+    |System|
+    :Viser kun vagter, hvor vikaren opfylder alle kompetencekrav og er tilgængelig i hele vagtens tidsrum (D1, D2);
+  else (nej)
+  endif
+  |A1 Vikar|
+  :Vælger en vagt (trin 3);
+  |System|
+  :Viser vagtens tidsrum, beskrivelse, kompetencekrav, arbejdsgiver og hvilke krav vikaren opfylder (trin 4);
+else (nej (2a))
+  :Viser en besked om, at der ikke er ledige vagter;
+endif
+stop
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Component>
+HIDE_STEREOTYPE()
+UpdateElementStyle("person", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("system", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("container", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("component", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateRelStyle($textColor="#000000", $lineColor="#000000")
+Container(logik, "Logikserver", "Java, Spring Boot", "Matchingklient")
+Container_Boundary(match, "Matchingserver (C#, .NET)") {
+  Component(grpc, "MatchingService", "gRPC-service", "Genereret ud fra .proto-kontrakten. Modtager en vagt og en eller flere vikarer og returnerer en vurdering pr. vikar.")
+  Component(vurd, "Matchingvurdering", "C#", "Anvender reglerne på hver vikar og samler resultatet. En vikar er relevant, hvis alle regler er opfyldt.")
+  Component(kreg, "Kompetenceregel", "C#", "Hvilke af vagtens kompetencekrav vikaren opfylder (D1).")
+  Component(treg, "Tilgængelighedsregel", "C#", "Om vikarens tilgængelighed dækker hele vagtens tidsrum (D2).")
+}
+Rel(logik, grpc, "Kalder", "gRPC")
+Rel(grpc, vurd, "Vurderer")
+Rel(vurd, kreg, "Anvender")
+Rel(vurd, treg, "Anvender")
+@enduml

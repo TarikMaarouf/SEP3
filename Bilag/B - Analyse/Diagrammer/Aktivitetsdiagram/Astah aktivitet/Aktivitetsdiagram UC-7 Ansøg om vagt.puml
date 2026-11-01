@@ -1,0 +1,20 @@
+@startuml
+|A1 Vikar|
+start
+:Vælger at ansøge om vagten (trin 1);
+|System|
+if (Har vagten status ledig, og er starttidspunktet ikke passeret? (trin 2)) then (ja)
+  if (Har vikaren allerede ansøgt om vagten? (trin 3)) then (nej)
+    if (Overlapper vagten en vagt, som vikaren er tildelt? (trin 4, D3)) then (nej)
+      :Registrerer ansøgningen med status afventer og bekræfter ansøgningen (trin 5);
+    else (ja (4a))
+      :Afviser ansøgningen med en besked om overlappet;
+    endif
+  else (ja (3a))
+    :Afviser ansøgningen med en forklarende besked;
+  endif
+else (nej (2a))
+  :Afviser ansøgningen med en forklarende besked;
+endif
+stop
+@enduml

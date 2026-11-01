@@ -1,0 +1,22 @@
+@startuml
+!include <C4/C4_Component>
+HIDE_STEREOTYPE()
+UpdateElementStyle("person", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("system", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("container", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateElementStyle("component", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
+UpdateRelStyle($textColor="#000000", $lineColor="#000000")
+Person(vikar, "A1 Vikar", "Tager kortvarige vagter hos en eller flere arbejdsgivere.")
+Person(ag, "A2 Arbejdsgiver", "Vagtplanlægger, der skal have vagter dækket med kort varsel.")
+Container_Boundary(web, "Webserver (C#, Blazor Web App)") {
+  Component(sider, "Sider", "Razor-komponenter", "Én side pr. opgave: log ind og opret konto, profil, opret vagt, mine vagter, ledige vagter, mine ansøgninger og ansøgere.")
+  Component(login, "Login-tilstand", "Blazor", "Husker den indloggede bruger og rolle og viser kun siderne for brugerens rolle.")
+  Component(api, "API-klienter", "C#, HttpClient", "Én klient pr. område i logikserverens REST API. Oversætter kald og svar til og fra JSON.")
+}
+Container(logik, "Logikserver", "Java, Spring Boot", "REST API")
+Rel(vikar, sider, "Bruger", "HTTPS")
+Rel(ag, sider, "Bruger", "HTTPS")
+Rel(sider, login, "Læser bruger og rolle")
+Rel(sider, api, "Kalder systemoperationer")
+Rel(api, logik, "Kalder", "REST/JSON over HTTPS")
+@enduml

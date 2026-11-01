@@ -1,0 +1,34 @@
+@startuml
+set separator none
+package "Genereret fra matching.proto" {
+  abstract class MatchingServiceBase
+  class "Vagt" as PVagt
+  class "Vikar" as PVikar
+  class "Vurdering" as PVurdering
+}
+class MatchingServiceImpl {
+  + VurderAnsoegere(anmodning : AnsoegerAnmodning, kontekst : ServerCallContext) : Task<VurderingsSvar>
+  + VurderVagter(anmodning : VagtAnmodning, kontekst : ServerCallContext) : Task<VurderingsSvar>
+}
+class Matchingvurdering {
+  - regler : IReadOnlyList<IRegel>
+  + Vurder(vagt : Vagt, vikar : Vikar) : Vurdering
+}
+interface IRegel {
+  + Anvend(vagt : Vagt, vikar : Vikar, vurdering : Vurdering) : bool
+}
+class Kompetenceregel
+class Tilgaengelighedsregel
+class Tidsrumsberegning <<static>> {
+  + {static} Daekker(tilgaengelighed : IEnumerable<Tidsrum>, vagt : Tidsrum) : bool
+}
+MatchingServiceBase <|-- MatchingServiceImpl
+MatchingServiceImpl --> Matchingvurdering
+Matchingvurdering --> "1..*" IRegel : regler
+IRegel <|.. Kompetenceregel
+IRegel <|.. Tilgaengelighedsregel
+Tilgaengelighedsregel ..> Tidsrumsberegning
+Matchingvurdering ..> PVagt
+Matchingvurdering ..> PVikar
+Matchingvurdering ..> PVurdering
+@enduml

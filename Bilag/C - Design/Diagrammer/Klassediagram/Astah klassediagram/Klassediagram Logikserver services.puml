@@ -1,0 +1,80 @@
+@startuml
+left to right direction
+class Kontoservice <<Service>> {
+  + opretKonto(navn : String, email : String, adgangskode : String, rolle : Rolle) : Bruger
+  + logInd(email : String, adgangskode : String) : LoginSvar
+}
+class Profilservice <<Service>> {
+  + hentProfil(vikarId : Long) : Vikar
+  + tilfoejKompetence(vikarId : Long, navn : String) : Kompetence
+  + fjernKompetence(vikarId : Long, kompetenceId : Long) : void
+  + tilfoejTilgaengelighed(vikarId : Long, start : OffsetDateTime, slut : OffsetDateTime) : Tilgaengelighed
+  + fjernTilgaengelighed(vikarId : Long, tilgaengelighedId : Long) : void
+}
+class Vagtservice <<Service>> {
+  + opretVagt(arbejdsgiverId : Long, start : OffsetDateTime, slut : OffsetDateTime, beskrivelse : String, kompetencekrav : List<String>) : Vagt
+  + hentEgneVagter(arbejdsgiverId : Long) : List<Vagt>
+  + hentLedigeVagter(vikarId : Long, kunPassende : boolean) : List<Vagt>
+  + hentVagtDetaljer(vikarId : Long, vagtId : Long) : Vurdering
+}
+class Ansoegningsservice <<Service>> {
+  + ansoegOmVagt(vikarId : Long, vagtId : Long) : Ansoegning
+  + hentEgneAnsoegninger(vikarId : Long) : List<Ansoegning>
+  + hentAnsoegere(arbejdsgiverId : Long, vagtId : Long) : List<Vurdering>
+  + hentVurdering(arbejdsgiverId : Long, ansoegningId : Long) : Vurdering
+  + godkendAnsoegning(arbejdsgiverId : Long, ansoegningId : Long) : Vagt
+  + afvisAnsoegning(arbejdsgiverId : Long, ansoegningId : Long) : Ansoegning
+}
+
+interface BrugerRepository <<Repository>> {
+  + findByEmail(email : String) : Optional<Bruger>
+  + existsByEmail(email : String) : boolean
+  + laasVikar(id : Long) : Vikar
+}
+interface KompetenceRepository <<Repository>> {
+  + findByNavn(navn : String) : Optional<Kompetence>
+}
+interface VagtRepository <<Repository>> {
+  + findByArbejdsgiverId(id : Long) : List<Vagt>
+  + findLedige(nu : OffsetDateTime) : List<Vagt>
+}
+interface AnsoegningRepository <<Repository>> {
+  + findByVikarId(id : Long) : List<Ansoegning>
+  + findByVagtId(id : Long) : List<Ansoegning>
+  + existsByVikarIdAndVagtId(vikarId : Long, vagtId : Long) : boolean
+}
+interface MatchingKlient {
+  + vurderAnsoegere(vagt : Vagt, vikarer : List<Vikar>) : List<Vurdering>
+  + vurderVagter(vikar : Vikar, vagter : List<Vagt>) : List<Vurdering>
+}
+class GrpcMatchingKlient
+class Vurdering <<record>> {
+  vagtId : Long
+  vikarId : Long
+  krav : List<KravResultat>
+  tilgaengeligIHeleVagten : boolean
+  relevant : boolean
+}
+class TokenService {
+  + udsted(bruger : Bruger) : String
+  + valider(token : String) : Long
+}
+class AdgangskodeHasher {
+  + hash(adgangskode : String) : String
+  + matcher(adgangskode : String, hash : String) : boolean
+}
+MatchingKlient <|.. GrpcMatchingKlient
+Kontoservice --> BrugerRepository
+Kontoservice --> TokenService
+Kontoservice --> AdgangskodeHasher
+Profilservice --> BrugerRepository
+Profilservice --> KompetenceRepository
+Vagtservice --> VagtRepository
+Vagtservice --> KompetenceRepository
+Vagtservice --> MatchingKlient
+Ansoegningsservice --> AnsoegningRepository
+Ansoegningsservice --> VagtRepository
+Ansoegningsservice --> BrugerRepository
+Ansoegningsservice --> MatchingKlient
+MatchingKlient ..> Vurdering
+@enduml

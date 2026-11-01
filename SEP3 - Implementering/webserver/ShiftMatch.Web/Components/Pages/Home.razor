@@ -1,0 +1,118 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@using ShiftMatch.Web.Klienter
+@using ShiftMatch.Web.Modeller
+@inject VagtKlient VagtKlient
+@inject AnsoegningKlient AnsoegningKlient
+
+<PageTitle>Mine vagter – ShiftMatch</PageTitle>
+
+<h1>Mine vagter</h1>
+<p class="text-muted">Walking skeleton: arbejdsgiveren er fast, indtil login er lavet.</p>
+
+@if (fejl is not null)
+{
+    <div class="alert alert-danger">@fejl</div>
+}
+
+@if (vagter is null)
+{
+    <p>Henter vagter …</p>
+}
+else if (vagter.Count == 0)
+{
+    <p>Du har ikke oprettet nogen vagter.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Vagt</th><th>Tidspunkt</th><th>Kompetencekrav</th><th>Ansøgninger</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var vagt in vagter)
+            {
+                <tr class="@(vagt.Id == valgt?.Id ? "table-active" : "")">
+                    <td>@vagt.Beskrivelse</td>
+                    <td>@Tidspunkt(vagt)</td>
+                    <td>@string.Join(", ", vagt.Kompetencekrav)</td>
+                    <td>@vagt.AntalAnsoegninger</td>
+                    <td><button class="btn btn-sm btn-primary" @onclick="() => VisAnsoegere(vagt)">Se ansøgere</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (valgt is not null && ansoegere is not null)
+{
+    <h2>Ansøgere til @valgt.Beskrivelse</h2>
+    @if (ansoegere.IngenRelevante)
+    {
+        <div class="alert alert-warning">Ingen af ansøgerne er relevante. Du kan stadig vælge en af dem.</div>
+    }
+    <table class="table">
+        <thead>
+            <tr><th>Navn</th><th>Status</th><th>Vurdering</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var a in ansoegere.Ansoegere)
+            {
+                <tr>
+                    <td>@a.Vikar.Navn</td>
+                    <td>@a.Status.ToLower()</td>
+                    <td>
+                        @if (a.Relevant)
+                        {
+                            <span class="badge bg-success">Relevant</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Ikke relevant</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <button class="btn btn-outline-secondary" @onclick="() => VisAnsoegere(valgt)">Opdater</button>
+}
+
+@code {
+    private List<EgenVagt>? vagter;
+    private EgenVagt? valgt;
+    private AnsoegereSvar? ansoegere;
+    private string? fejl;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            vagter = await VagtKlient.HentEgneVagterAsync();
+        }
+        catch (ApiFejl e)
+        {
+            fejl = e.Besked;
+            vagter = new List<EgenVagt>();
+        }
+    }
+
+    // UC-9 trin 1–3: arbejdsgiveren ser ansøgerne, hvor de relevante vises først (FR-15)
+    private async Task VisAnsoegere(EgenVagt vagt)
+    {
+        fejl = null;
+        valgt = vagt;
+        try
+        {
+            ansoegere = await AnsoegningKlient.HentAnsoegereAsync(vagt.Id);
+        }
+        catch (ApiFejl e)
+        {
+            ansoegere = null;
+            fejl = e.Besked;   // NFR-06
+        }
+    }
+
+    private static string Tidspunkt(EgenVagt v) =>
+        $"{v.Start.ToLocalTime():dd-MM-yyyy} kl. {v.Start.ToLocalTime():HH:mm}–{v.Slut.ToLocalTime():HH:mm}";
+}

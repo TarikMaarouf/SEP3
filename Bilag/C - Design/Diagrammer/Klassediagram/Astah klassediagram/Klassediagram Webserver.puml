@@ -1,0 +1,52 @@
+@startuml
+left to right direction
+abstract class ApiKlient {
+  # http : HttpClient
+  # Send<T>(anmodning : HttpRequestMessage) : Task<T>
+}
+class ApiFejl <<exception>> {
+  + Kode : string
+  + Besked : string
+}
+class LoginTilstand {
+  - token : string
+  + LogInd(svar : LoginSvar) : void
+  + LogUd() : void
+  + GetAuthenticationStateAsync() : Task<AuthenticationState>
+}
+abstract class AuthenticationStateProvider
+
+class KontoKlient {
+  + OpretKontoAsync(opretKonto : OpretKonto) : Task<Bruger>
+  + LogIndAsync(login : Login) : Task<LoginSvar>
+}
+class ProfilKlient {
+  + HentProfilAsync() : Task<Profil>
+  + TilfoejKompetenceAsync(kompetence : Kompetence) : Task<Kompetence>
+  + FjernKompetenceAsync(id : long) : Task
+  + TilfoejTilgaengelighedAsync(tidsrum : Tidsrum) : Task<Tidsrum>
+  + FjernTilgaengelighedAsync(id : long) : Task
+}
+class VagtKlient {
+  + OpretVagtAsync(opretVagt : OpretVagt) : Task<Vagt>
+  + HentEgneVagterAsync() : Task<List<EgenVagt>>
+  + HentLedigeVagterAsync(kunPassende : bool) : Task<List<Vagt>>
+  + HentVagtDetaljerAsync(id : long) : Task<Vagtdetaljer>
+}
+class AnsoegningKlient {
+  + AnsoegOmVagtAsync(id : long) : Task<Ansoegning>
+  + HentEgneAnsoegningerAsync() : Task<EgneAnsoegninger>
+  + HentAnsoegereAsync(id : long) : Task<Ansoegere>
+  + HentVurderingAsync(id : long) : Task<Vurdering>
+  + GodkendAnsoegningAsync(id : long) : Task<Tildeling>
+  + AfvisAnsoegningAsync(id : long) : Task<Ansoegning>
+}
+
+ApiKlient <|-- KontoKlient
+ApiKlient <|-- ProfilKlient
+ApiKlient <|-- VagtKlient
+ApiKlient <|-- AnsoegningKlient
+AuthenticationStateProvider <|-- LoginTilstand
+ApiKlient --> LoginTilstand : token
+ApiKlient ..> ApiFejl : kaster
+@enduml

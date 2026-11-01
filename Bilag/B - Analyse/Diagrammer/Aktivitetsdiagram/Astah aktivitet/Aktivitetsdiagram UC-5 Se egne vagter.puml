@@ -1,0 +1,12 @@
+@startuml
+|A2 Arbejdsgiver|
+start
+:Åbner oversigten over sine vagter;
+|System|
+if (Har arbejdsgiveren oprettet vagter?) then (ja)
+  :Viser arbejdsgiverens egne vagter med status og antal ansøgninger;
+else (nej)
+  :Viser en besked om, at der ikke er oprettet vagter;
+endif
+stop
+@enduml

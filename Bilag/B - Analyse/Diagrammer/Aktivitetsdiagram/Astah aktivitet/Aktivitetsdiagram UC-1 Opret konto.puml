@@ -1,0 +1,16 @@
+@startuml
+|A1 Vikar / A2 Arbejdsgiver|
+start
+:Angiver navn, e-mail og adgangskode og vælger rollen vikar eller arbejdsgiver;
+|System|
+if (Er alle obligatoriske felter udfyldt?) then (ja)
+  if (Er e-mailen allerede registreret?) then (nej)
+    :Opretter kontoen med den valgte rolle;
+  else (ja)
+    :Afviser oprettelsen med en forklarende besked;
+  endif
+else (nej)
+  :Afviser oprettelsen og viser, hvilket felt der mangler;
+endif
+stop
+@enduml
