@@ -72,6 +72,22 @@
         </dependency>
     </dependencies>
 
+    <profiles>
+        <!-- Når VS Code eller Eclipse bygger projektet (m2e), bruges target-ide, så IDE'en og Maven
+             i terminalen ikke bygger oven i hinanden og sletter hinandens klasser -->
+        <profile>
+            <id>ide</id>
+            <activation>
+                <property>
+                    <name>m2e.version</name>
+                </property>
+            </activation>
+            <build>
+                <directory>${project.basedir}/target-ide</directory>
+            </build>
+        </profile>
+    </profiles>
+
     <build>
         <extensions>
             <extension>
@@ -95,6 +111,11 @@
                     <protocArtifact>com.google.protobuf:protoc:${protobuf.version}:exe:${os.detected.classifier}</protocArtifact>
                     <pluginId>grpc-java</pluginId>
                     <pluginArtifact>io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:${os.detected.classifier}</pluginArtifact>
+                    <!-- Koden genereres i en almindelig kildemappe og ikke i target, da VS Codes Java-udvidelse
+                         bygger i target og ellers sletter de genererede klasser. Begge mål skriver i samme mappe,
+                         så den må ikke tømmes mellem dem. -->
+                    <outputDirectory>${project.basedir}/src/main/generated</outputDirectory>
+                    <clearOutputDirectory>false</clearOutputDirectory>
                 </configuration>
                 <executions>
                     <execution>
@@ -102,6 +123,25 @@
                             <goal>compile</goal>
                             <goal>compile-custom</goal>
                         </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- Fortæller både Maven og VS Code, at src/main/generated er en kildemappe -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>tilfoej-genereret-kode</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.basedir}/src/main/generated</source>
+                            </sources>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

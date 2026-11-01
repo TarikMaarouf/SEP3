@@ -1,4 +1,4 @@
-﻿# ---- IDE: Rider / IntelliJ ----
+# ---- IDE: Rider / IntelliJ ----
 .idea/
 *.iml
 *.iws
@@ -19,6 +19,9 @@ obj/
 
 # ---- Java build: Maven / Gradle ----
 target/
+target-ide/
+# gRPC-kode, som Maven genererer ud fra matching.proto
+src/main/generated/
 build/
 .gradle/
 !gradle/wrapper/gradle-wrapper.jar

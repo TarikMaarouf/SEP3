@@ -45,6 +45,12 @@ cd webserver/ShiftMatch.Web && dotnet run              # http://localhost:5000
 
 Logikserveren bruger port 8081, da 8080 ofte er optaget af andre programmer. Databasen bruger port 5440, så den ikke støder sammen med lokale PostgreSQL-installationer.
 
+### Logikserveren i VS Code
+
+VS Codes Java-udvidelse bygger projektet i baggrunden. Den bygger i mappen `target-ide`, mens Maven i terminalen bygger i `target`, så de ikke sletter hinandens klasser (profilen `ide` i `pom.xml`). Den gRPC-kode, der genereres ud fra `matching.proto`, ligger i `logikserver/src/main/generated`. Mappen laves af Maven og er ikke i Git.
+
+Viser VS Code røde fejl ved fx `MatchingServiceGrpc`, så kør `mvn compile` én gang i `logikserver`, og vælg "Java: Clean Java Language Server Workspace" i kommandopaletten (Ctrl+Shift+P).
+
 ## Testdata
 
 Vagten "Dansk i 4.b" kræver dansk og børneattest og har tre ansøgere:
