@@ -25,7 +25,7 @@ Forløbet er vist i sekvensdiagrammet for hentAnsøgere i designdokumentets afsn
 
 - Docker Desktop
 - .NET 10 SDK
-- Java 24 eller nyere og Maven
+- Java 25 eller nyere (LTS) og Maven
 
 ## Start
 

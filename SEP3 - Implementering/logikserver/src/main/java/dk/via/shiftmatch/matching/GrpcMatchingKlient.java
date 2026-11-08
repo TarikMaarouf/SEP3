@@ -10,6 +10,8 @@ import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.StatusRuntimeException;
 import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import shiftmatch.matching.grpc.AnsoegerAnmodning;
@@ -22,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 // Kalder matchingserveren med koden, der er genereret ud fra matching.proto
 @Component
 public class GrpcMatchingKlient implements MatchingKlient {
+    private static final Logger log = LoggerFactory.getLogger(GrpcMatchingKlient.class);
     private final ManagedChannel kanal;
     private final MatchingServiceGrpc.MatchingServiceBlockingStub stub;
 
@@ -37,10 +40,15 @@ public class GrpcMatchingKlient implements MatchingKlient {
                 .setVagt(tilProto(vagt))
                 .addAllVikarer(vikarer.stream().map(GrpcMatchingKlient::tilProto).toList())
                 .build();
+        log.info("Kalder matchingserveren: VurderAnsoegere for vagt {} med {} ansøgere", vagt.getId(), vikarer.size());
         try {
-            return stub.withDeadlineAfter(3, TimeUnit.SECONDS).vurderAnsoegere(anmodning)
+            List<Vurdering> vurderinger = stub.withDeadlineAfter(3, TimeUnit.SECONDS).vurderAnsoegere(anmodning)
                     .getVurderingerList().stream().map(GrpcMatchingKlient::fraProto).toList();
+            log.info("Svar fra matchingserveren: {} af {} er relevante",
+                    vurderinger.stream().filter(Vurdering::relevant).count(), vurderinger.size());
+            return vurderinger;
         } catch (StatusRuntimeException e) {
+            log.warn("Matchingserveren svarer ikke: {}", e.getStatus().getCode());
             throw new MatchingUtilgaengeligException(e);
         }
     }

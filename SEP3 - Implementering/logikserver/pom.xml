@@ -82,6 +82,10 @@
                     <name>m2e.version</name>
                 </property>
             </activation>
+            <properties>
+                <!-- IDE'en kan ikke køre protoc. Den bruger koden, som Maven har genereret i src/main/generated. -->
+                <protoc.skip>true</protoc.skip>
+            </properties>
             <build>
                 <directory>${project.basedir}/target-ide</directory>
             </build>
