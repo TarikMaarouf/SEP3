@@ -1,11 +1,11 @@
 @startuml
-actor "A2 Arbejdsgiver" as Aktoer
+actor "A2 Employer" as Actor
 participant System
 
-Aktoer -> System : hentEgneVagter()
-alt arbejdsgiveren har oprettet vagter
-  System --> Aktoer : egne vagter med status og antal ansøgninger
-else arbejdsgiveren har ingen vagter
-  System --> Aktoer : besked om, at der ikke er oprettet vagter
+Actor -> System : getOwnShifts()
+alt the employer has created shifts
+  System --> Actor : own shifts with status and number of applications
+else the employer has no shifts
+  System --> Actor : message that no shifts have been created
 end
 @enduml

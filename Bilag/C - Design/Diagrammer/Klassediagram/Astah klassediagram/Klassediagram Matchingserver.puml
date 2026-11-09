@@ -1,34 +1,34 @@
 @startuml
 set separator none
-package "Genereret fra matching.proto" {
+package "Generated from matching.proto" {
   abstract class MatchingServiceBase
-  class "Vagt" as PVagt
-  class "Vikar" as PVikar
-  class "Vurdering" as PVurdering
+  class "Shift" as PShift
+  class "Substitute" as PSubstitute
+  class "Assessment" as PAssessment
 }
 class MatchingServiceImpl {
-  + VurderAnsoegere(anmodning : AnsoegerAnmodning, kontekst : ServerCallContext) : Task<VurderingsSvar>
-  + VurderVagter(anmodning : VagtAnmodning, kontekst : ServerCallContext) : Task<VurderingsSvar>
+  + AssessApplicants(request : ApplicantsRequest, context : ServerCallContext) : Task<AssessmentResponse>
+  + AssessShifts(request : ShiftsRequest, context : ServerCallContext) : Task<AssessmentResponse>
 }
-class Matchingvurdering {
-  - regler : IReadOnlyList<IRegel>
-  + Vurder(vagt : Vagt, vikar : Vikar) : Vurdering
+class MatchingAssessor {
+  - rules : IReadOnlyList<IRule>
+  + Assess(shift : Shift, substitute : Substitute) : Assessment
 }
-interface IRegel {
-  + Anvend(vagt : Vagt, vikar : Vikar, vurdering : Vurdering) : bool
+interface IRule {
+  + Apply(shift : Shift, substitute : Substitute, assessment : Assessment) : bool
 }
-class Kompetenceregel
-class Tilgaengelighedsregel
-class Tidsrumsberegning <<static>> {
-  + {static} Daekker(tilgaengelighed : IEnumerable<Tidsrum>, vagt : Tidsrum) : bool
+class CompetenceRule
+class AvailabilityRule
+class TimeRangeCalculator <<static>> {
+  + {static} Covers(availability : IEnumerable<TimeRange>, shift : TimeRange) : bool
 }
 MatchingServiceBase <|-- MatchingServiceImpl
-MatchingServiceImpl --> Matchingvurdering
-Matchingvurdering --> "1..*" IRegel : regler
-IRegel <|.. Kompetenceregel
-IRegel <|.. Tilgaengelighedsregel
-Tilgaengelighedsregel ..> Tidsrumsberegning
-Matchingvurdering ..> PVagt
-Matchingvurdering ..> PVikar
-Matchingvurdering ..> PVurdering
+MatchingServiceImpl --> MatchingAssessor
+MatchingAssessor --> "1..*" IRule : rules
+IRule <|.. CompetenceRule
+IRule <|.. AvailabilityRule
+AvailabilityRule ..> TimeRangeCalculator
+MatchingAssessor ..> PShift
+MatchingAssessor ..> PSubstitute
+MatchingAssessor ..> PAssessment
 @enduml

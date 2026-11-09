@@ -11,8 +11,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Den fælles kontrakt med logikserveren (designdokumentet afsnit 3.7) -->
-    <Protobuf Include="..\..\kontrakter\matching.proto" GrpcServices="Server" Link="Protos\matching.proto" />
+    <!-- The shared contract with the logic server (design document section 3.7) -->
+    <Protobuf Include="..\..\contracts\matching.proto" GrpcServices="Both" Link="Protos\matching.proto" />
   </ItemGroup>
 
 </Project>

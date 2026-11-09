@@ -1,0 +1,93 @@
+@page "/login"
+@inject AccountClient AccountClient
+@inject LoginState LoginState
+@inject NavigationManager Navigation
+
+@* UC-2 Log in *@
+<PageTitle>Log ind - ShiftMatch</PageTitle>
+
+<div class="login-page">
+
+    <form class="login-card" @onsubmit="Submit" @onsubmit:preventDefault="true">
+
+        <div class="form-logo">
+            <div class="form-logo-icon">
+                <div class="calendar-icon">
+                    <span></span>
+                </div>
+            </div>
+            <div class="form-logo-text">
+                Shift<span>Match</span>
+            </div>
+        </div>
+
+        <p class="form-tagline">
+            Find den rette vagt. Når det passer dig.
+        </p>
+
+        <h2>Log ind</h2>
+
+        <p class="form-description">
+            Log ind for at fortsætte til ShiftMatch.
+        </p>
+
+        @if (error is not null)
+        {
+            <div class="form-error" data-test="error">@error</div>
+        }
+
+        <label for="email">E-mail</label>
+        <input id="email" type="email" placeholder="Skriv din e-mail" @bind="email"/>
+
+        <label for="password">Adgangskode</label>
+        <input id="password" type="password" placeholder="Skriv din adgangskode" @bind="password"/>
+
+        <button class="login-button" type="submit" disabled="@busy">
+            Log ind
+        </button>
+
+        <div class="register-link">
+            Har du ikke en konto?
+            <a href="/">Opret konto</a>
+        </div>
+
+    </form>
+
+</div>
+
+@code {
+    private string email = "";
+    private string password = "";
+    private bool busy;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoginState.LoadAsync();
+        if (LoginState.IsLoggedIn)
+        {
+            Navigation.NavigateTo(LoginState.HomePage);
+        }
+    }
+
+    // US-1.2: with correct details the user gets the pages for the role (AK1). Otherwise the same message is
+    // shown whether the e-mail exists or not (AK2, NFR-01).
+    private async Task Submit()
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            await LoginState.LogIn(await AccountClient.LogInAsync(new Login(email, password)));
+            Navigation.NavigateTo(LoginState.HomePage);
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

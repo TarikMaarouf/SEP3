@@ -1,0 +1,193 @@
+@page "/substitute/profile"
+@layout SubstituteLayout
+@inject ProfileClient ProfileClient
+@inject LoginState LoginState
+
+@* UC-3 Maintain profile (FR-04, FR-05) *@
+<PageTitle>Profil - ShiftMatch</PageTitle>
+
+<PageHeader Title="Profil" Subtitle="Administrer dine kompetencer og din tilgængelighed"/>
+<ErrorMessage Text="@error"/>
+
+@if (profile is null)
+{
+    <p class="loading">Henter profil …</p>
+}
+else
+{
+    <div class="profile-grid">
+
+        <section class="profile-card">
+            <h2>Mine oplysninger</h2>
+
+            <label>Navn</label>
+            <input type="text" value="@LoginState.User?.Name" disabled/>
+
+            <label>E-mail</label>
+            <input type="email" value="@LoginState.User?.Email" disabled/>
+
+            <label>Rolle</label>
+            <input type="text" value="Vikar" disabled/>
+        </section>
+
+        <section class="profile-card">
+            <h2>Kompetencer</h2>
+
+            <p class="section-description">
+                Kompetencer bruges til at vurdere, om du er relevant til en vagt.
+            </p>
+
+            <div class="competence-list" data-test="competences">
+                @if (profile.Competences.Count == 0)
+                {
+                    <span class="section-description">Du har ikke registreret nogen kompetencer.</span>
+                }
+                @foreach (var c in profile.Competences)
+                {
+                    <div class="competence" data-test="competence">
+                        @c.Name
+                        <button type="button" title="Fjern @c.Name" @onclick="() => RemoveCompetence(c)">×</button>
+                    </div>
+                }
+            </div>
+
+            <form class="add-competence" @onsubmit="AddCompetence" @onsubmit:preventDefault="true">
+                <input type="text" placeholder="Tilføj kompetence" data-test="new-competence" @bind="newCompetence"/>
+                <button type="submit">Tilføj</button>
+            </form>
+        </section>
+
+        <section class="profile-card availability-card">
+            <h2>Tilgængelighed</h2>
+
+            <p class="section-description">
+                Angiv de perioder, hvor du kan arbejde. Perioderne bruges til at vurdere,
+                om du kan dække hele vagten. Flere perioder i forlængelse af hinanden tæller sammen.
+            </p>
+
+            <div class="availability-list" data-test="availability">
+                @if (profile.Availability.Count == 0)
+                {
+                    <span class="section-description">Du har ikke angivet nogen tilgængelighed.</span>
+                }
+                @foreach (var t in profile.Availability)
+                {
+                    <div class="competence" data-test="time-range">
+                        @Format.DateAndTime(t.Start, t.End)
+                        <button type="button" title="Fjern tidsrum" @onclick="() => RemoveAvailability(t)">×</button>
+                    </div>
+                }
+            </div>
+
+            <div class="availability-grid">
+                <div class="availability-field">
+                    <label for="from-date">Fra dato</label>
+                    <input id="from-date" type="date" @bind="fromDate"/>
+                </div>
+
+                <div class="availability-field">
+                    <label for="from-time">Fra tidspunkt</label>
+                    <input id="from-time" type="time" @bind="fromTime"/>
+                </div>
+
+                <div class="availability-field">
+                    <label for="to-date">Til dato</label>
+                    <input id="to-date" type="date" @bind="toDate"/>
+                </div>
+
+                <div class="availability-field">
+                    <label for="to-time">Til tidspunkt</label>
+                    <input id="to-time" type="time" @bind="toTime"/>
+                </div>
+            </div>
+
+            <div class="availability-example">
+                Eksempel: 10. oktober kl. 08:00 til 12. oktober kl. 18:00
+            </div>
+
+            <button class="save-button" type="button" data-test="add-availability" @onclick="AddAvailability">
+                Tilføj tidsrum
+            </button>
+        </section>
+
+    </div>
+}
+
+@code {
+    private Profile? profile;
+    private string newCompetence = "";
+    private DateOnly? fromDate;
+    private TimeOnly? fromTime;
+    private DateOnly? toDate;
+    private TimeOnly? toTime;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Run(async () => profile = await ProfileClient.GetProfileAsync());
+    }
+
+    // US-1.3 AK1 and AK2: the same competence is not registered twice
+    private async Task AddCompetence()
+    {
+        await Run(async () =>
+        {
+            await ProfileClient.AddCompetenceAsync(new Competence(null, newCompetence));
+            newCompetence = "";
+            profile = await ProfileClient.GetProfileAsync();
+        });
+    }
+
+    // US-1.3 AK3: the competence no longer counts in the assessment
+    private async Task RemoveCompetence(Competence c)
+    {
+        await Run(async () =>
+        {
+            await ProfileClient.RemoveCompetenceAsync(c.Id!.Value);
+            profile = await ProfileClient.GetProfileAsync();
+        });
+    }
+
+    // US-1.4 AK1 and AK2: the logic server rejects a time range whose end is not after its start
+    private async Task AddAvailability()
+    {
+        if (fromDate is null || fromTime is null || toDate is null || toTime is null)
+        {
+            error = "Udfyld både fra- og tildato og -tidspunkt.";
+            return;
+        }
+        await Run(async () =>
+        {
+            var start = new DateTimeOffset(fromDate.Value.ToDateTime(fromTime.Value), LocalOffset(fromDate.Value, fromTime.Value));
+            var end = new DateTimeOffset(toDate.Value.ToDateTime(toTime.Value), LocalOffset(toDate.Value, toTime.Value));
+            await ProfileClient.AddAvailabilityAsync(new TimeRange(null, start, end));
+            profile = await ProfileClient.GetProfileAsync();
+        });
+    }
+
+    // US-1.4 AK3: the time range no longer counts in the assessment
+    private async Task RemoveAvailability(TimeRange t)
+    {
+        await Run(async () =>
+        {
+            await ProfileClient.RemoveAvailabilityAsync(t.Id!.Value);
+            profile = await ProfileClient.GetProfileAsync();
+        });
+    }
+
+    private static TimeSpan LocalOffset(DateOnly date, TimeOnly time) =>
+        TimeZoneInfo.Local.GetUtcOffset(date.ToDateTime(time));
+
+    private async Task Run(Func<Task> action)
+    {
+        error = null;
+        try
+        {
+            await action();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+    }
+}

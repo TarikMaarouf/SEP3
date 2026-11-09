@@ -1,0 +1,12 @@
+@inherits LayoutComponentBase
+
+<DashboardShell Role="EMPLOYER" Menu="menu">@Body</DashboardShell>
+
+@code {
+    private readonly (string Href, string Text)[] menu =
+    [
+        ("/employer/dashboard", "Dashboard"),
+        ("/employer/shifts", "Mine vagter"),
+        ("/employer/create-shift", "Opret vagt"),
+    ];
+}

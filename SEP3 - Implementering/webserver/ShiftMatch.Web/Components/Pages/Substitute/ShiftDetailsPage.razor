@@ -1,0 +1,131 @@
+@page "/substitute/shifts/{Id:long}"
+@layout SubstituteLayout
+@inject ShiftClient ShiftClient
+@inject ApplicationClient ApplicationClient
+
+@* UC-6 steps 3–4 and UC-7 Apply for shift (FR-10, FR-12, FR-13) *@
+<PageTitle>Vagtdetaljer - ShiftMatch</PageTitle>
+
+<a class="back-link" href="/substitute/open-shifts">← Tilbage til ledige vagter</a>
+
+<ErrorMessage Text="@error"/>
+
+@if (applied is not null)
+{
+    <div class="alert alert-success" data-test="applied">
+        Du har ansøgt om vagten. Ansøgningen har status @Format.Status(applied.Status).ToLower().
+        <a href="/substitute/applications">Se dine ansøgninger</a>
+    </div>
+}
+
+@if (shift is not null)
+{
+    <div class="details-card">
+
+        <div class="details-header">
+            <div>
+                <h1>@shift.Description</h1>
+                <span class="status @Format.StatusClass(shift.Status)">@Format.Status(shift.Status)</span>
+            </div>
+        </div>
+
+        <div class="details-grid">
+            <div class="detail-item">
+                <span>Dato</span>
+                <strong>@Format.DateWithYear(shift.Start)</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Tidspunkt</span>
+                <strong>@Format.Time(shift.Start, shift.End)</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Arbejdsgiver</span>
+                <strong>@shift.Employer</strong>
+            </div>
+
+            <div class="detail-item">
+                <span>Din tilgængelighed</span>
+                <strong data-test="availability">
+                    @(shift.AvailableForWholeShift ? "Dækker hele vagten" : "Dækker ikke hele vagten")
+                </strong>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <h2>Arbejdsopgave</h2>
+            <p>@shift.Description</p>
+        </div>
+
+        <div class="detail-section">
+            <h2>Kompetencekrav</h2>
+            @if (shift.Requirements.Count == 0)
+            {
+                <p>Vagten har ingen kompetencekrav.</p>
+            }
+            else
+            {
+                @* US-3.2 AK2: which of the requirements the substitute meets *@
+                <div class="competences">
+                    @foreach (var r in shift.Requirements)
+                    {
+                        <span class="@(r.Met ? "met" : "missing")" data-test="requirement">
+                            @(r.Met ? "✓" : "✗") @r.Competence
+                        </span>
+                    }
+                </div>
+            }
+        </div>
+
+        <button class="apply-button" data-test="apply" @onclick="Apply" disabled="@(busy || applied is not null)">
+            Ansøg om vagt
+        </button>
+
+    </div>
+}
+else if (error is null)
+{
+    <p class="loading">Henter vagten …</p>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    private ShiftDetails? shift;
+    private Application? applied;
+    private bool busy;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            shift = await ShiftClient.GetShiftDetailsAsync(Id);
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+    }
+
+    // US-4.1 and US-4.2: the logic server checks that the shift is open, that the substitute has not applied
+    // already and that the shift does not overlap an assigned shift. Each case gives its own message.
+    private async Task Apply()
+    {
+        error = null;
+        busy = true;
+        try
+        {
+            applied = await ApplicationClient.ApplyForShiftAsync(Id);
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

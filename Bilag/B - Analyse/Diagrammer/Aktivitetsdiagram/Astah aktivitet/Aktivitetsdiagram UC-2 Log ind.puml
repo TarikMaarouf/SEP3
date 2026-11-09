@@ -1,12 +1,12 @@
 @startuml
-|A1 Vikar / A2 Arbejdsgiver|
+|A1 Substitute / A2 Employer|
 start
-:Angiver e-mail og adgangskode;
+:Enters e-mail and password;
 |System|
-if (Er loginoplysningerne korrekte?) then (ja)
-  :Giver adgang til de funktioner, der hører til brugerens rolle;
-else (nej)
-  :Afviser forsøget, uden at det fremgår, om e-mailen findes i systemet;
+if (Are the login details correct?) then (yes)
+  :Gives access to the functions that belong to the user's role;
+else (no)
+  :Rejects the attempt without revealing whether the e-mail exists in the system;
 endif
 stop
 @enduml

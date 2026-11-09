@@ -1,9 +1,9 @@
 @startuml
-|A1 Vikar|
+|A1 Substitute|
 start
-:Åbner sine ansøgninger og kommende vagter;
+:Opens own applications and upcoming shifts;
 |System|
-:Viser ansøgningerne med status afventer, godkendt eller afvist;
-:Viser kommende vagter med tidsrum og arbejdsgiver;
+:Shows the applications with status pending, approved or rejected;
+:Shows upcoming shifts with time range and employer;
 stop
 @enduml

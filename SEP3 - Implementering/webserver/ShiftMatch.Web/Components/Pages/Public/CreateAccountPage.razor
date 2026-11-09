@@ -1,0 +1,206 @@
+@page "/"
+@inject AccountClient AccountClient
+@inject LoginState LoginState
+@inject NavigationManager Navigation
+
+@* UC-1 Create account. The design is the group's HomePage. *@
+<PageTitle>ShiftMatch</PageTitle>
+
+<div class="home-page">
+
+    <section class="left-side">
+
+        <div class="brand">
+            <div class="brand-logo">
+                <div class="calendar-icon">
+                    <span></span>
+                </div>
+            </div>
+
+            <div class="brand-text">
+                Shift<span>Match</span>
+            </div>
+        </div>
+
+        <h2>
+            Find den rette vagt.<br/>
+            <span>Når det passer dig.</span>
+        </h2>
+
+        <p>
+            ShiftMatch gør det nemt at finde og administrere vagter
+            mellem arbejdsgivere og kvalificerede vikarer.
+        </p>
+
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">📅</div>
+                <div>
+                    <h3>Fleksible vagter</h3>
+                    <p>Vælg de vagter, der passer til dig.</p>
+                </div>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">👥</div>
+                <div>
+                    <h3>Sammenkobling</h3>
+                    <p>Arbejdsgivere ser, hvilke ansøgere der er relevante.</p>
+                </div>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">⚡</div>
+                <div>
+                    <h3>Nem og hurtig</h3>
+                    <p>Find og ansøg om din næste vagt på få minutter.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="quote-box">
+            <div class="quote-mark">“</div>
+            <p>
+                Gør det nemt at arbejde<br/>
+                – når det passer dig.
+            </p>
+            <div class="quote-line"></div>
+        </div>
+
+    </section>
+
+
+    <section class="right-side">
+
+        <form class="register-card" @onsubmit="Create" @onsubmit:preventDefault="true">
+
+            <div class="form-logo">
+                <div class="form-logo-icon">
+                    <div class="calendar-icon">
+                        <span></span>
+                    </div>
+                </div>
+                <div class="form-logo-text">
+                    Shift<span>Match</span>
+                </div>
+            </div>
+
+            <p class="form-tagline">
+                Find den rette vagt. Når det passer dig.
+            </p>
+
+            <h2>Opret konto</h2>
+
+            <p class="form-description">
+                Opret din konto for at komme i gang.
+            </p>
+
+            @if (error is not null)
+            {
+                <div class="form-error" data-test="error">@error</div>
+            }
+
+            <label for="name">Fulde navn</label>
+            <input id="name" type="text" placeholder="Skriv dit fulde navn" @bind="name"/>
+
+            <label for="email">E-mail</label>
+            <input id="email" type="email" placeholder="Skriv din e-mail" @bind="email"/>
+
+            <label for="password">Adgangskode</label>
+            <input id="password" type="password" placeholder="Vælg en adgangskode" @bind="password"/>
+
+            <label for="repeat">Gentag adgangskode</label>
+            <input id="repeat" type="password" placeholder="Gentag din adgangskode" @bind="repeat"/>
+
+            <div class="role-section">
+                <label>Jeg opretter mig som</label>
+
+                <div class="role-options">
+                    <label class="role-option">
+                        <input type="radio" name="role" value="SUBSTITUTE" checked="@(role == "SUBSTITUTE")"
+                               @onchange='() => role = "SUBSTITUTE"'/>
+                        <span>Vikar</span>
+                    </label>
+
+                    <label class="role-option">
+                        <input type="radio" name="role" value="EMPLOYER" checked="@(role == "EMPLOYER")"
+                               @onchange='() => role = "EMPLOYER"'/>
+                        <span>Arbejdsgiver</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="terms">
+                <input id="terms" type="checkbox" @bind="terms"/>
+                <span>
+                    Jeg accepterer, at mit navn, min e-mail og mine kompetencer gemmes og vises for arbejdsgivere,
+                    når jeg ansøger om en vagt.
+                </span>
+            </div>
+
+            <button class="create-account-button" type="submit" disabled="@busy">
+                Opret konto
+            </button>
+
+            <div class="login-link">
+                Har du allerede en konto?
+                <a href="/login">Log ind</a>
+            </div>
+
+        </form>
+
+    </section>
+
+</div>
+
+@code {
+    private string name = "";
+    private string email = "";
+    private string password = "";
+    private string repeat = "";
+    private string role = "";
+    private bool terms;
+    private bool busy;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoginState.LoadAsync();
+        if (LoginState.IsLoggedIn)
+        {
+            Navigation.NavigateTo(LoginState.HomePage);
+        }
+    }
+
+    // US-1.1: the logic server checks required fields (AK3) and that the e-mail is not already registered (AK2)
+    private async Task Create()
+    {
+        error = null;
+        if (password != repeat)
+        {
+            error = "De to adgangskoder er ikke ens.";
+            return;
+        }
+        if (!terms)
+        {
+            error = "Du skal acceptere betingelserne for at oprette en konto.";
+            return;
+        }
+        busy = true;
+        try
+        {
+            await AccountClient.CreateAccountAsync(new CreateAccount(name, email, password, role));
+            // the new user is logged in straight away (AK1: access to the functions of the chosen role)
+            await LoginState.LogIn(await AccountClient.LogInAsync(new Login(email, password)));
+            Navigation.NavigateTo(LoginState.HomePage);
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

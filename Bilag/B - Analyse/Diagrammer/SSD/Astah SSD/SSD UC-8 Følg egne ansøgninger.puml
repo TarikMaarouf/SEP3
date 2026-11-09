@@ -1,7 +1,7 @@
 @startuml
-actor "A1 Vikar" as Aktoer
+actor "A1 Substitute" as Actor
 participant System
 
-Aktoer -> System : hentEgneAnsøgninger()
-System --> Aktoer : ansøgninger med status samt kommende vagter med tidsrum og arbejdsgiver
+Actor -> System : getOwnApplications()
+System --> Actor : applications with status and upcoming shifts with time range and employer
 @enduml

@@ -1,45 +1,45 @@
 @startuml
-abstract class Bruger {
-  navn
-  e-mail
-  adgangskode
+abstract class User {
+  name
+  email
+  password
 }
-class Vikar
-class Arbejdsgiver
-class Kompetence {
-  navn
+class Substitute
+class Employer
+class Competence {
+  name
 }
-class Tilgængelighed {
-  starttidspunkt
-  sluttidspunkt
+class Availability {
+  startTime
+  endTime
 }
-class Vagt {
-  starttidspunkt
-  sluttidspunkt
-  beskrivelse
-  status : Vagtstatus
+class Shift {
+  startTime
+  endTime
+  description
+  status : ShiftStatus
 }
-class Ansøgning {
-  status : Ansøgningsstatus
+class Application {
+  status : ApplicationStatus
   /relevant
 }
-enum Vagtstatus {
-  Ledig
-  Tildelt
+enum ShiftStatus {
+  Open
+  Assigned
 }
-enum Ansøgningsstatus {
-  Afventer
-  Godkendt
-  Afvist
+enum ApplicationStatus {
+  Pending
+  Approved
+  Rejected
 }
 
-Bruger <|-- Vikar
-Bruger <|-- Arbejdsgiver
-Arbejdsgiver "1" -- "0..*" Vagt : opretter >
-Vikar "0..*" -- "0..*" Kompetence : har >
-Vagt "0..*" -- "0..*" Kompetence : kræver >
-Vikar "1" -- "0..*" Tilgængelighed : angiver >
-Vikar "1" -- "0..*" Ansøgning : indsender >
-Vagt "1" -- "0..*" Ansøgning : modtager >
+User <|-- Substitute
+User <|-- Employer
+Employer "1" -- "0..*" Shift : creates >
+Substitute "0..*" -- "0..*" Competence : has >
+Shift "0..*" -- "0..*" Competence : requires >
+Substitute "1" -- "0..*" Availability : states >
+Substitute "1" -- "0..*" Application : submits >
+Shift "1" -- "0..*" Application : receives >
 
 @enduml

@@ -1,5 +1,5 @@
-# Starter PostgreSQL med ShiftMatch-skemaet og testdata: docker compose up -d
-# Skemaet og testdata indlæses kun første gang. Start forfra med: docker compose down -v
+# Starts PostgreSQL with the ShiftMatch schema and test data: docker compose up -d
+# The schema and test data are only loaded the first time. Start over with: docker compose down -v
 services:
   database:
     image: postgres:17
@@ -7,10 +7,10 @@ services:
     environment:
       POSTGRES_DB: shiftmatch
       POSTGRES_USER: shiftmatch
-      POSTGRES_PASSWORD: shiftmatch   # kun til udvikling
-      TZ: Europe/Copenhagen           # så testdataenes klokkeslæt er dansk tid
+      POSTGRES_PASSWORD: shiftmatch   # development only
+      TZ: Europe/Copenhagen           # so the times in the test data are Danish time
     ports:
-      - "5440:5432"                   # 5440, så den ikke støder sammen med lokale PostgreSQL-installationer (5432–5435)
+      - "5440:5432"                   # 5440, so it does not clash with local PostgreSQL installations (5432–5435)
     volumes:
       - ./database:/docker-entrypoint-initdb.d:ro
       - shiftmatch-data:/var/lib/postgresql/data

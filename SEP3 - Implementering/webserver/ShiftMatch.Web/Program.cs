@@ -1,15 +1,24 @@
+using Microsoft.AspNetCore.Components.Authorization;
+using ShiftMatch.Web.Clients;
 using ShiftMatch.Web.Components;
-using ShiftMatch.Web.Klienter;
+using ShiftMatch.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Klienterne til logikserverens REST API
-var logikserver = new Uri(builder.Configuration["Logikserver:Url"]!);
-builder.Services.AddHttpClient<VagtKlient>(http => http.BaseAddress = logikserver);
-builder.Services.AddHttpClient<AnsoegningKlient>(http => http.BaseAddress = logikserver);
+// The login state lives as long as the user's connection (circuit) and is also used by Blazor's authentication
+builder.Services.AddScoped<LoginState>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<LoginState>());
+builder.Services.AddCascadingAuthenticationState();
+
+// The clients for the logic server's REST API (design document section 4.5)
+var logicServer = new Uri(builder.Configuration["LogicServer:Url"]!);
+builder.Services.AddHttpClient<AccountClient>(http => http.BaseAddress = logicServer);
+builder.Services.AddHttpClient<ProfileClient>(http => http.BaseAddress = logicServer);
+builder.Services.AddHttpClient<ShiftClient>(http => http.BaseAddress = logicServer);
+builder.Services.AddHttpClient<ApplicationClient>(http => http.BaseAddress = logicServer);
 
 var app = builder.Build();
 

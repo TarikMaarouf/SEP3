@@ -1,62 +1,66 @@
--- ShiftMatch – databaseskema (PostgreSQL)
--- Svarer til designdokumentets kapitel 6. Navne følger DD6.
+-- ShiftMatch – database schema (PostgreSQL)
+-- Matches chapter 6 of the design document. Names follow DD6.
 
--- Vikarer og arbejdsgivere gemmes i samme tabel (DD7).
-CREATE TABLE bruger (
-    id               BIGSERIAL    PRIMARY KEY,
-    navn             VARCHAR(100) NOT NULL,
-    email            VARCHAR(254) NOT NULL,
-    adgangskode_hash VARCHAR(100) NOT NULL,                       -- kun hash (NFR-03)
-    rolle            VARCHAR(20)  NOT NULL CHECK (rolle IN ('VIKAR', 'ARBEJDSGIVER'))
+-- Substitutes and employers are stored in the same table (DD7).
+-- The table is called app_user, because user is a reserved word in PostgreSQL.
+CREATE TABLE app_user (
+    id            BIGSERIAL    PRIMARY KEY,
+    name          VARCHAR(100) NOT NULL,
+    email         VARCHAR(254) NOT NULL,
+    password_hash VARCHAR(100) NOT NULL,  -- hash only (NFR-03)
+    role          VARCHAR(20)  NOT NULL CHECK (role IN ('SUBSTITUTE', 'EMPLOYER'))
 );
-CREATE UNIQUE INDEX bruger_email_unik ON bruger (lower(email));  -- e-mailen må kun findes én gang (FR-02)
+-- An e-mail can only exist once, regardless of upper and lower case (FR-02)
+CREATE UNIQUE INDEX app_user_email_unique ON app_user (lower(email));
 
--- Kompetencer gemmes én gang med normaliseret navn (DD2).
-CREATE TABLE kompetence (
+-- Each competence is stored once with a normalized name (DD2).
+CREATE TABLE competence (
     id   BIGSERIAL    PRIMARY KEY,
-    navn VARCHAR(100) NOT NULL UNIQUE
+    name VARCHAR(100) NOT NULL UNIQUE
 );
 
-CREATE TABLE vikar_kompetence (
-    vikar_id      BIGINT NOT NULL REFERENCES bruger (id) ON DELETE CASCADE,
-    kompetence_id BIGINT NOT NULL REFERENCES kompetence (id),
-    PRIMARY KEY (vikar_id, kompetence_id)                         -- samme kompetence kun én gang (UC-3 4a)
+CREATE TABLE substitute_competence (
+    substitute_id BIGINT NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    competence_id BIGINT NOT NULL REFERENCES competence (id),
+    PRIMARY KEY (substitute_id, competence_id)    -- the same competence only once (UC-3 4a)
 );
 
-CREATE TABLE tilgaengelighed (
-    id             BIGSERIAL   PRIMARY KEY,
-    vikar_id       BIGINT      NOT NULL REFERENCES bruger (id) ON DELETE CASCADE,
-    starttidspunkt TIMESTAMPTZ NOT NULL,
-    sluttidspunkt  TIMESTAMPTZ NOT NULL,
-    CHECK (sluttidspunkt > starttidspunkt)                        -- UC-3 6a
+CREATE TABLE availability (
+    id            BIGSERIAL   PRIMARY KEY,
+    substitute_id BIGINT      NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    start_time    TIMESTAMPTZ NOT NULL,
+    end_time      TIMESTAMPTZ NOT NULL,
+    CHECK (end_time > start_time)                -- UC-3 6a
 );
-CREATE INDEX tilgaengelighed_vikar ON tilgaengelighed (vikar_id);
+CREATE INDEX availability_substitute ON availability (substitute_id);
 
-CREATE TABLE vagt (
-    id              BIGSERIAL   PRIMARY KEY,
-    arbejdsgiver_id BIGINT      NOT NULL REFERENCES bruger (id),
-    starttidspunkt  TIMESTAMPTZ NOT NULL,
-    sluttidspunkt   TIMESTAMPTZ NOT NULL,
-    beskrivelse     TEXT        NOT NULL,
-    status          VARCHAR(10) NOT NULL DEFAULT 'LEDIG' CHECK (status IN ('LEDIG', 'TILDELT')),
-    version         BIGINT      NOT NULL DEFAULT 0,                -- optimistisk låsning (NFR-05)
-    CHECK (sluttidspunkt > starttidspunkt)                        -- UC-4 5a
+CREATE TABLE shift (
+    id          BIGSERIAL   PRIMARY KEY,
+    employer_id BIGINT      NOT NULL REFERENCES app_user (id),
+    start_time  TIMESTAMPTZ NOT NULL,
+    end_time    TIMESTAMPTZ NOT NULL,
+    description TEXT        NOT NULL,
+    status      VARCHAR(10) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'ASSIGNED')),
+    version     BIGINT      NOT NULL DEFAULT 0,  -- optimistic locking (NFR-05)
+    CHECK (end_time > start_time)                -- UC-4 5a
 );
-CREATE INDEX vagt_arbejdsgiver ON vagt (arbejdsgiver_id);
-CREATE INDEX vagt_ledige ON vagt (starttidspunkt) WHERE status = 'LEDIG';
+CREATE INDEX shift_employer ON shift (employer_id);
+CREATE INDEX shift_open ON shift (start_time) WHERE status = 'OPEN';
 
-CREATE TABLE vagt_kompetencekrav (
-    vagt_id       BIGINT NOT NULL REFERENCES vagt (id) ON DELETE CASCADE,
-    kompetence_id BIGINT NOT NULL REFERENCES kompetence (id),
-    PRIMARY KEY (vagt_id, kompetence_id)
+CREATE TABLE shift_required_competence (
+    shift_id      BIGINT NOT NULL REFERENCES shift (id) ON DELETE CASCADE,
+    competence_id BIGINT NOT NULL REFERENCES competence (id),
+    PRIMARY KEY (shift_id, competence_id)
 );
 
-CREATE TABLE ansoegning (
-    id       BIGSERIAL   PRIMARY KEY,
-    vikar_id BIGINT      NOT NULL REFERENCES bruger (id),
-    vagt_id  BIGINT      NOT NULL REFERENCES vagt (id),
-    status   VARCHAR(10) NOT NULL DEFAULT 'AFVENTER' CHECK (status IN ('AFVENTER', 'GODKENDT', 'AFVIST')),
-    UNIQUE (vikar_id, vagt_id)                                    -- én ansøgning pr. vikar pr. vagt (FR-12)
+CREATE TABLE application (
+    id            BIGSERIAL   PRIMARY KEY,
+    substitute_id BIGINT      NOT NULL REFERENCES app_user (id),
+    shift_id      BIGINT      NOT NULL REFERENCES shift (id),
+    status        VARCHAR(10) NOT NULL DEFAULT 'PENDING'
+                  CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    UNIQUE (substitute_id, shift_id)  -- one application per substitute per shift (FR-12)
 );
-CREATE INDEX ansoegning_vagt ON ansoegning (vagt_id);
-CREATE UNIQUE INDEX ansoegning_en_godkendt ON ansoegning (vagt_id) WHERE status = 'GODKENDT';  -- NFR-05
+CREATE INDEX application_shift ON application (shift_id);
+-- At most one approved application per shift (NFR-05)
+CREATE UNIQUE INDEX application_one_approved ON application (shift_id) WHERE status = 'APPROVED';

@@ -1,52 +1,52 @@
 @startuml
 left to right direction
-abstract class ApiKlient {
+abstract class ApiClient {
   # http : HttpClient
-  # Send<T>(anmodning : HttpRequestMessage) : Task<T>
+  # Send<T>(request : HttpRequestMessage) : Task<T>
 }
-class ApiFejl <<exception>> {
-  + Kode : string
-  + Besked : string
+class ApiException <<exception>> {
+  + Code : string
+  + Message : string
 }
-class LoginTilstand {
+class LoginState {
   - token : string
-  + LogInd(svar : LoginSvar) : void
-  + LogUd() : void
+  + LogIn(response : LoginResponse) : void
+  + LogOut() : void
   + GetAuthenticationStateAsync() : Task<AuthenticationState>
 }
 abstract class AuthenticationStateProvider
 
-class KontoKlient {
-  + OpretKontoAsync(opretKonto : OpretKonto) : Task<Bruger>
-  + LogIndAsync(login : Login) : Task<LoginSvar>
+class AccountClient {
+  + CreateAccountAsync(createAccount : CreateAccount) : Task<User>
+  + LogInAsync(login : Login) : Task<LoginResponse>
 }
-class ProfilKlient {
-  + HentProfilAsync() : Task<Profil>
-  + TilfoejKompetenceAsync(kompetence : Kompetence) : Task<Kompetence>
-  + FjernKompetenceAsync(id : long) : Task
-  + TilfoejTilgaengelighedAsync(tidsrum : Tidsrum) : Task<Tidsrum>
-  + FjernTilgaengelighedAsync(id : long) : Task
+class ProfileClient {
+  + GetProfileAsync() : Task<Profile>
+  + AddCompetenceAsync(competence : Competence) : Task<Competence>
+  + RemoveCompetenceAsync(id : long) : Task
+  + AddAvailabilityAsync(timeRange : TimeRange) : Task<TimeRange>
+  + RemoveAvailabilityAsync(id : long) : Task
 }
-class VagtKlient {
-  + OpretVagtAsync(opretVagt : OpretVagt) : Task<Vagt>
-  + HentEgneVagterAsync() : Task<List<EgenVagt>>
-  + HentLedigeVagterAsync(kunPassende : bool) : Task<List<Vagt>>
-  + HentVagtDetaljerAsync(id : long) : Task<Vagtdetaljer>
+class ShiftClient {
+  + CreateShiftAsync(createShift : CreateShift) : Task<Shift>
+  + GetOwnShiftsAsync() : Task<List<OwnShift>>
+  + GetOpenShiftsAsync(suitableOnly : bool) : Task<List<Shift>>
+  + GetShiftDetailsAsync(id : long) : Task<ShiftDetails>
 }
-class AnsoegningKlient {
-  + AnsoegOmVagtAsync(id : long) : Task<Ansoegning>
-  + HentEgneAnsoegningerAsync() : Task<EgneAnsoegninger>
-  + HentAnsoegereAsync(id : long) : Task<Ansoegere>
-  + HentVurderingAsync(id : long) : Task<Vurdering>
-  + GodkendAnsoegningAsync(id : long) : Task<Tildeling>
-  + AfvisAnsoegningAsync(id : long) : Task<Ansoegning>
+class ApplicationClient {
+  + ApplyForShiftAsync(id : long) : Task<Application>
+  + GetOwnApplicationsAsync() : Task<OwnApplications>
+  + GetApplicantsAsync(id : long) : Task<Applicants>
+  + GetAssessmentAsync(id : long) : Task<Assessment>
+  + ApproveApplicationAsync(id : long) : Task<Assignment>
+  + RejectApplicationAsync(id : long) : Task<Application>
 }
 
-ApiKlient <|-- KontoKlient
-ApiKlient <|-- ProfilKlient
-ApiKlient <|-- VagtKlient
-ApiKlient <|-- AnsoegningKlient
-AuthenticationStateProvider <|-- LoginTilstand
-ApiKlient --> LoginTilstand : token
-ApiKlient ..> ApiFejl : kaster
+ApiClient <|-- AccountClient
+ApiClient <|-- ProfileClient
+ApiClient <|-- ShiftClient
+ApiClient <|-- ApplicationClient
+AuthenticationStateProvider <|-- LoginState
+ApiClient --> LoginState : token
+ApiClient ..> ApiException : throws
 @enduml

@@ -6,4 +6,10 @@
   <Folder Name="/webserver/">
     <Project Path="webserver/ShiftMatch.Web/ShiftMatch.Web.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShiftMatch.TestSupport/ShiftMatch.TestSupport.csproj" />
+    <Project Path="tests/ShiftMatch.Web.Tests/ShiftMatch.Web.Tests.csproj" />
+    <Project Path="tests/ShiftMatch.SystemTests/ShiftMatch.SystemTests.csproj" />
+    <Project Path="tests/ShiftMatch.AcceptanceTests/ShiftMatch.AcceptanceTests.csproj" />
+  </Folder>
 </Solution>

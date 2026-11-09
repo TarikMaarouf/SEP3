@@ -1,15 +1,15 @@
 @startuml
-actor "A1 Vikar" as Aktoer
+actor "A1 Substitute" as Actor
 participant System
 
-Aktoer -> System : ansøgOmVagt(vagt)
-alt ansøgningen er gyldig (trin 2-5)
-  System --> Aktoer : ansøgning registreret med status afventer
-else vagten er ikke ledig eller er startet (2a)
-  System --> Aktoer : afvist med forklarende besked
-else vikaren har allerede ansøgt (3a)
-  System --> Aktoer : afvist med forklarende besked
-else vagten overlapper en tildelt vagt (4a)
-  System --> Aktoer : afvist med besked om overlappet
+Actor -> System : applyForShift(shift)
+alt the application is valid (steps 2-5)
+  System --> Actor : application registered with status pending
+else the shift is not open or has started (2a)
+  System --> Actor : rejected with an explanatory message
+else the substitute has already applied (3a)
+  System --> Actor : rejected with an explanatory message
+else the shift overlaps an assigned shift (4a)
+  System --> Actor : rejected with a message about the overlap
 end
 @enduml

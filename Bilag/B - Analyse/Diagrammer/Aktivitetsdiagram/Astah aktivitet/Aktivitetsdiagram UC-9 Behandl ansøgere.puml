@@ -1,32 +1,32 @@
 @startuml
-|A2 Arbejdsgiver|
+|A2 Employer|
 start
-:Vælger en af sine ledige vagter og vælger at se ansøgerne (trin 1);
+:Chooses one of the own open shifts and chooses to see the applicants (step 1);
 |System|
-:Vurderer hver ansøger ud fra vagtens kompetencekrav og ansøgerens tilgængelighed (trin 2);
+:Assesses each applicant against the shift's required competences and the applicant's availability (step 2);
 repeat
   |System|
-  :Viser ansøgerne: relevante er markeret og vises først, øvrige er markeret som ikke relevante (trin 3, D6);
-  if (Er nogen ansøgere relevante?) then (nej (3a))
-    :Oplyser tydeligt, at ingen ansøgere er relevante;
-  else (ja)
+  :Shows the applicants: relevant ones are marked and shown first, the others are marked as not relevant (step 3, D6);
+  if (Are any applicants relevant?) then (no (3a))
+    :States clearly that no applicants are relevant;
+  else (yes)
   endif
-  |A2 Arbejdsgiver|
-  :Vælger en ansøger, også en markeret som ikke relevant (trin 4, D6);
+  |A2 Employer|
+  :Chooses an applicant, also one marked as not relevant (step 4, D6);
   |System|
-  :Viser for hvert kompetencekrav, om ansøgeren opfylder det, og om tilgængeligheden dækker hele vagten (trin 5);
-  |A2 Arbejdsgiver|
-  if (Godkender eller afviser ansøgeren?) then (godkender (trin 6))
+  :Shows for each required competence whether the applicant meets it, and whether the availability covers the whole shift (step 5);
+  |A2 Employer|
+  if (Approves or rejects the applicant?) then (approves (step 6))
     |System|
-    if (Er ansøgeren i mellemtiden tildelt en overlappende vagt? (trin 7)) then (nej)
-      :Tildeler vagten: vagten får status tildelt, ansøgningen status godkendt og øvrige afventende ansøgninger status afvist. Bekræfter tildelingen (trin 8);
-    else (ja (7a))
-      :Afviser godkendelsen med en forklarende besked;
+    if (Has the applicant meanwhile been assigned an overlapping shift? (step 7)) then (no)
+      :Assigns the shift: the shift gets status assigned, the application status approved, and other pending applications status rejected. Confirms the assignment (step 8);
+    else (yes (7a))
+      :Rejects the approval with an explanatory message;
     endif
-  else (afviser (6a))
+  else (rejects (6a))
     |System|
-    :Giver ansøgningen status afvist, og vagten forbliver ledig;
+    :Gives the application status rejected, and the shift stays open;
   endif
-repeat while (Er vagten tildelt?) is (nej) not (ja)
+repeat while (Is the shift assigned?) is (no) not (yes)
 stop
 @enduml

@@ -1,20 +1,20 @@
 @startuml
-|A1 Vikar|
+|A1 Substitute|
 start
-:Vælger at ansøge om vagten (trin 1);
+:Chooses to apply for the shift (step 1);
 |System|
-if (Har vagten status ledig, og er starttidspunktet ikke passeret? (trin 2)) then (ja)
-  if (Har vikaren allerede ansøgt om vagten? (trin 3)) then (nej)
-    if (Overlapper vagten en vagt, som vikaren er tildelt? (trin 4, D3)) then (nej)
-      :Registrerer ansøgningen med status afventer og bekræfter ansøgningen (trin 5);
-    else (ja (4a))
-      :Afviser ansøgningen med en besked om overlappet;
+if (Is the shift open, and has the start time not passed? (step 2)) then (yes)
+  if (Has the substitute already applied for the shift? (step 3)) then (no)
+    if (Does the shift overlap a shift assigned to the substitute? (step 4, D3)) then (no)
+      :Registers the application with status pending and confirms the application (step 5);
+    else (yes (4a))
+      :Rejects the application with a message about the overlap;
     endif
-  else (ja (3a))
-    :Afviser ansøgningen med en forklarende besked;
+  else (yes (3a))
+    :Rejects the application with an explanatory message;
   endif
-else (nej (2a))
-  :Afviser ansøgningen med en forklarende besked;
+else (no (2a))
+  :Rejects the application with an explanatory message;
 endif
 stop
 @enduml

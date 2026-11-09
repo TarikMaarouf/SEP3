@@ -6,15 +6,15 @@ UpdateElementStyle("system", $bgColor="#FFFFFF", $fontColor="#000000", $borderCo
 UpdateElementStyle("container", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
 UpdateElementStyle("component", $bgColor="#FFFFFF", $fontColor="#000000", $borderColor="#000000")
 UpdateRelStyle($textColor="#000000", $lineColor="#000000")
-Container(logik, "Logikserver", "Java, Spring Boot", "Matchingklient")
-Container_Boundary(match, "Matchingserver (C#, .NET)") {
-  Component(grpc, "MatchingService", "gRPC-service", "Genereret ud fra .proto-kontrakten. Modtager en vagt og en eller flere vikarer og returnerer en vurdering pr. vikar.")
-  Component(vurd, "Matchingvurdering", "C#", "Anvender reglerne på hver vikar og samler resultatet. En vikar er relevant, hvis alle regler er opfyldt.")
-  Component(kreg, "Kompetenceregel", "C#", "Hvilke af vagtens kompetencekrav vikaren opfylder (D1).")
-  Component(treg, "Tilgængelighedsregel", "C#", "Om vikarens tilgængelighed dækker hele vagtens tidsrum (D2).")
+Container(logic, "Logic server", "Java, Spring Boot", "GrpcMatchingClient")
+Container_Boundary(matching, "Matching server (C#, .NET)") {
+  Component(grpc, "MatchingServiceImpl", "gRPC service", "Generated from the .proto contract. Receives a shift and one or more substitutes and returns one assessment per substitute.")
+  Component(assessor, "MatchingAssessor", "C#", "Applies the rules to each substitute and combines the result. A substitute is relevant if all rules are met.")
+  Component(competenceRule, "CompetenceRule", "C#", "Which of the shift's required competences the substitute meets (D1).")
+  Component(availabilityRule, "AvailabilityRule", "C#", "Whether the substitute's availability covers the whole time range of the shift (D2).")
 }
-Rel(logik, grpc, "Kalder", "gRPC")
-Rel(grpc, vurd, "Vurderer")
-Rel(vurd, kreg, "Anvender")
-Rel(vurd, treg, "Anvender")
+Rel(logic, grpc, "Calls", "gRPC")
+Rel(grpc, assessor, "Assesses")
+Rel(assessor, competenceRule, "Applies")
+Rel(assessor, availabilityRule, "Applies")
 @enduml

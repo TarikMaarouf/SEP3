@@ -1,0 +1,58 @@
+@inject LoginState LoginState
+@inject NavigationManager Navigation
+
+@* Shared page frame with the sidebar from the design. Only shows the page if the user is logged in with the right role. *@
+@if (ready)
+{
+    <div class="dashboard-page">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                📅 <span>Shift<span class="blue">Match</span></span>
+            </div>
+
+            <nav>
+                @foreach (var (href, text) in Menu)
+                {
+                    <NavLink href="@href" Match="NavLinkMatch.Prefix" ActiveClass="active">@text</NavLink>
+                }
+            </nav>
+
+            <button class="logout" data-test="logout" @onclick="LogOut">Log ud</button>
+        </aside>
+
+        <main class="dashboard-content">
+            @ChildContent
+        </main>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Role { get; set; } = "";
+    [Parameter, EditorRequired] public (string Href, string Text)[] Menu { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoginState.LoadAsync();
+        if (!LoginState.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+        if (LoginState.User!.Role != Role)
+        {
+            // the other role's pages are not shown (US-1.2 AK3). The logic server also rejects the calls (NFR-02).
+            Navigation.NavigateTo(LoginState.HomePage);
+            return;
+        }
+        ready = true;
+    }
+
+    private async Task LogOut()
+    {
+        await LoginState.LogOut();
+        Navigation.NavigateTo("/login");
+    }
+}

@@ -1,0 +1,175 @@
+@page "/employer/shifts/{Id:long}/applicants"
+@layout EmployerLayout
+@inject ShiftClient ShiftClient
+@inject ApplicationClient ApplicationClient
+
+@* UC-9 Process applicants (FR-15 to FR-18) *@
+<PageTitle>Ansøgere - ShiftMatch</PageTitle>
+
+<a class="back-link" href="/employer/shifts">← Tilbage til mine vagter</a>
+
+<PageHeader Title="@(shift?.Description ?? "Ansøgere")"
+            Subtitle="@(shift is null ? "" : Format.DateAndTime(shift.Start, shift.End) + " · " + Format.Status(shift.Status))"/>
+
+<ErrorMessage Text="@error"/>
+
+@if (message is not null)
+{
+    <div class="alert alert-success" data-test="message">@message</div>
+}
+
+@if (applicants is null)
+{
+    <p class="loading">Henter ansøgere …</p>
+}
+else if (applicants.Applicants.Count == 0)
+{
+    <div class="empty" data-test="empty">Der er ingen ansøgere til vagten endnu.</div>
+}
+else
+{
+    @if (applicants.NoneRelevant)
+    {
+        @* US-5.1 AK3 *@
+        <div class="alert alert-warning" data-test="none-relevant">
+            Ingen af ansøgerne er relevante. Du kan stadig vælge en af dem.
+        </div>
+    }
+
+    <div class="application-list">
+        @foreach (var a in applicants.Applicants)
+        {
+            <div class="applicant-card @(a.Relevant ? "relevant" : "")" data-test="applicant">
+                <div class="applicant-top">
+                    <div>
+                        <h3>@a.Substitute.Name</h3>
+                        <div class="badges">
+                            @* US-5.1 AK1 and AK2: relevant applicants first, the others are still shown (D6) *@
+                            <span class="status @(a.Relevant ? "approved" : "not-relevant")" data-test="relevance">
+                                @(a.Relevant ? "Relevant" : "Ikke relevant")
+                            </span>
+                            <span class="status @Format.StatusClass(a.Status)" data-test="status">@Format.Status(a.Status)</span>
+                        </div>
+                    </div>
+
+                    <div class="card-actions">
+                        <button class="secondary-button" data-test="assessment-button" @onclick="() => ShowAssessment(a)">
+                            @(assessments.ContainsKey(a.ApplicationId) ? "Skjul begrundelse" : "Se begrundelse")
+                        </button>
+                        @if (a.Status == "PENDING" && shift?.Status == "OPEN")
+                        {
+                            <button class="primary-button" data-test="approve" disabled="@busy" @onclick="() => Approve(a)">Godkend</button>
+                            <button class="danger-button" data-test="reject" disabled="@busy" @onclick="() => Reject(a)">Afvis</button>
+                        }
+                    </div>
+                </div>
+
+                @if (assessments.TryGetValue(a.ApplicationId, out var assessment))
+                {
+                    @* US-5.2: why the applicant is relevant or not *@
+                    <div class="assessment" data-test="assessment">
+                        <h4>Kompetencekrav</h4>
+                        @if (assessment.Requirements.Count == 0)
+                        {
+                            <p>Vagten har ingen kompetencekrav.</p>
+                        }
+                        else
+                        {
+                            <div class="competences">
+                                @foreach (var r in assessment.Requirements)
+                                {
+                                    <span class="@(r.Met ? "met" : "missing")" data-test="requirement">
+                                        @(r.Met ? "✓" : "✗") @r.Competence
+                                    </span>
+                                }
+                            </div>
+                        }
+                        <h4 style="margin-top: 14px">Tilgængelighed</h4>
+                        <p data-test="availability">
+                            @(assessment.AvailableForWholeShift ? "✓ Tilgængelig i hele vagtens tidsrum" : "✗ Ikke tilgængelig i hele vagtens tidsrum")
+                        </p>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    private OwnShift? shift;
+    private ApplicantsResponse? applicants;
+    private readonly Dictionary<long, Assessment> assessments = new();
+    private bool busy;
+    private string? error;
+    private string? message;
+
+    protected override Task OnParametersSetAsync() => Load();
+
+    private async Task Load()
+    {
+        try
+        {
+            shift = (await ShiftClient.GetOwnShiftsAsync()).FirstOrDefault(s => s.Id == Id);
+            applicants = await ApplicationClient.GetApplicantsAsync(Id);
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            applicants ??= new ApplicantsResponse(false, []);
+        }
+    }
+
+    private async Task ShowAssessment(Applicant a)
+    {
+        if (assessments.Remove(a.ApplicationId))
+        {
+            return;
+        }
+        await Run(async () => assessments[a.ApplicationId] = await ApplicationClient.GetAssessmentAsync(a.ApplicationId));
+    }
+
+    // US-5.3: the shift is assigned, and the other pending applications are rejected (AK1, AK2).
+    // An applicant marked as not relevant can also be approved (AK4, D6).
+    private async Task Approve(Applicant a)
+    {
+        await Run(async () =>
+        {
+            var result = await ApplicationClient.ApproveApplicationAsync(a.ApplicationId);
+            message = $"{a.Substitute.Name} har fået vagten." +
+                      (result.RejectedCount > 0 ? $" {result.RejectedCount} andre ansøgninger er afvist." : "");
+            await Load();
+        });
+    }
+
+    // US-5.4: the application is rejected, and the shift stays open
+    private async Task Reject(Applicant a)
+    {
+        await Run(async () =>
+        {
+            await ApplicationClient.RejectApplicationAsync(a.ApplicationId);
+            message = $"Ansøgningen fra {a.Substitute.Name} er afvist.";
+            await Load();
+        });
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        error = null;
+        message = null;
+        busy = true;
+        try
+        {
+            await action();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

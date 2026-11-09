@@ -1,0 +1,52 @@
+@page "/substitute/applications"
+@layout SubstituteLayout
+@inject ApplicationClient ApplicationClient
+
+@* UC-8 Track own applications (FR-14) *@
+<PageTitle>Mine ansøgninger - ShiftMatch</PageTitle>
+
+<PageHeader Title="Mine ansøgninger" Subtitle="Se status på dine ansøgninger"/>
+<ErrorMessage Text="@error"/>
+
+@if (own is null)
+{
+    <p class="loading">Henter ansøgninger …</p>
+}
+else if (own.Applications.Count == 0)
+{
+    <div class="empty" data-test="empty">Du har ikke ansøgt om nogen vagter endnu.</div>
+}
+else
+{
+    <div class="application-list">
+        @foreach (var a in own.Applications)
+        {
+            <div class="application-card" data-test="application">
+                <div>
+                    <h3>@a.Shift.Description</h3>
+                    <p>@Format.DateAndTime(a.Shift.Start, a.Shift.End) · @a.Shift.Employer</p>
+                </div>
+
+                <span class="status @Format.StatusClass(a.Status)" data-test="status">@Format.Status(a.Status)</span>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private OwnApplications? own;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            own = await ApplicationClient.GetOwnApplicationsAsync();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            own = new OwnApplications([], []);
+        }
+    }
+}

@@ -1,0 +1,18 @@
+@inject LoginState LoginState
+
+@* The page header from the design with the title on the left and the user on the right *@
+<div class="dashboard-header">
+    <div>
+        <h1>@Title</h1>
+        <p>@Subtitle</p>
+    </div>
+
+    <div class="user-box" data-test="user">
+        @LoginState.User?.Name · @(LoginState.IsEmployer ? "Arbejdsgiver" : "Vikar")
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Subtitle { get; set; } = "";
+}

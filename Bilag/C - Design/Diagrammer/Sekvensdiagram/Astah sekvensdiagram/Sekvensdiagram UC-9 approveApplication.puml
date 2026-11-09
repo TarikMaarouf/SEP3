@@ -1,0 +1,39 @@
+@startuml
+participant "ApplicationClient" as Client
+participant "ApplicationController" as Ctrl
+participant "ApplicationService" as Svc
+participant "Repositories" as Repo
+participant "Shift" as Shift
+database "PostgreSQL" as DB
+
+[-> Client : ApproveApplicationAsync(applicationId) (step 6)
+Client -> Ctrl : POST /api/applications/{id}/approval + token
+Ctrl -> Svc : approveApplication(employerId, applicationId)
+Svc -> DB : BEGIN transaction
+Svc -> Repo : findById(applicationId)
+Repo --> Svc : application with shift (version v)
+Svc -> Repo : lockSubstitute(substituteId)
+Repo -> DB : SELECT ... FOR UPDATE
+Repo --> Svc : substitute
+Svc -> Svc : status is PENDING, and the shift is open
+Svc -> Svc : overlap with the substitute's assigned shifts (step 7, D3)
+alt all checks pass
+  Svc -> Shift : assign(application) (step 8)
+  Shift -> Shift : status ASSIGNED, application APPROVED,\nother pending applications REJECTED
+  Svc -> DB : UPDATE shift ... WHERE version = v and COMMIT
+  alt the shift has not changed since it was read
+    Svc --> Ctrl : shift
+    Ctrl --> Client : 200 Assignment
+    [<-- Client : Assignment
+  else another approval has been completed in the meantime
+    Svc -> DB : ROLLBACK
+    Ctrl --> Client : 409 Error {SHIFT_NOT_OPEN}
+  end
+else the applicant is assigned an overlapping shift (7a)
+  Svc -> DB : ROLLBACK
+  Ctrl --> Client : 409 Error {OVERLAP}
+else the application is not pending, or the shift is not open
+  Svc -> DB : ROLLBACK
+  Ctrl --> Client : 409 Error {APPLICATION_NOT_PENDING or SHIFT_NOT_OPEN}
+end
+@enduml

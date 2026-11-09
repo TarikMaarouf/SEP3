@@ -1,13 +1,13 @@
 @startuml
-actor "A1 Vikar / A2 Arbejdsgiver" as Aktoer
+actor "A1 Substitute / A2 Employer" as Actor
 participant System
 
-Aktoer -> System : opretKonto(navn, e-mail, adgangskode, rolle)
-alt oplysningerne er gyldige
-  System --> Aktoer : konto oprettet med den valgte rolle
-else e-mailen er allerede registreret
-  System --> Aktoer : afvist med forklarende besked
-else et obligatorisk felt mangler
-  System --> Aktoer : afvist med besked om, hvilket felt der mangler
+Actor -> System : createAccount(name, email, password, role)
+alt the details are valid
+  System --> Actor : account created with the chosen role
+else the e-mail is already registered
+  System --> Actor : rejected with an explanatory message
+else a required field is missing
+  System --> Actor : rejected with a message about the missing field
 end
 @enduml

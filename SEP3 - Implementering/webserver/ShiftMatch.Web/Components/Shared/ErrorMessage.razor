@@ -1,0 +1,9 @@
+@* Shows the message from the logic server's Error object, so the user knows what went wrong (NFR-06) *@
+@if (!string.IsNullOrEmpty(Text))
+{
+    <div class="alert alert-error" role="alert" data-test="error">@Text</div>
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+}

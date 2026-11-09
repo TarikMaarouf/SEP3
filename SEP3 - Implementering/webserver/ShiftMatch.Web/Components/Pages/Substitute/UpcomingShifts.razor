@@ -1,0 +1,53 @@
+@page "/substitute/upcoming-shifts"
+@layout SubstituteLayout
+@inject ApplicationClient ApplicationClient
+
+@* UC-8: the shifts the substitute has been assigned (US-4.3 AK3) *@
+<PageTitle>Kommende vagter - ShiftMatch</PageTitle>
+
+<PageHeader Title="Kommende vagter" Subtitle="Se de vagter du er blevet tildelt"/>
+<ErrorMessage Text="@error"/>
+
+@if (shifts is null)
+{
+    <p class="loading">Henter vagter …</p>
+}
+else if (shifts.Count == 0)
+{
+    <div class="empty" data-test="empty">Du har ingen kommende vagter.</div>
+}
+else
+{
+    <div class="upcoming-list">
+        @foreach (var s in shifts)
+        {
+            <div class="upcoming-card" data-test="upcoming">
+                <div class="shift-info">
+                    <h3>@s.Description</h3>
+                    <p>@Format.DateAndTime(s.Start, s.End)</p>
+                    <p>@s.Employer</p>
+                </div>
+
+                <span class="status approved">Tildelt</span>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Shift>? shifts;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            shifts = (await ApplicationClient.GetOwnApplicationsAsync()).UpcomingShifts;
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            shifts = [];
+        }
+    }
+}

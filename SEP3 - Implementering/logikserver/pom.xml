@@ -12,7 +12,7 @@
     </parent>
 
     <groupId>dk.via.shiftmatch</groupId>
-    <artifactId>logikserver</artifactId>
+    <artifactId>logicserver</artifactId>
     <version>0.1.0</version>
 
     <properties>
@@ -20,6 +20,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <grpc.version>1.68.1</grpc.version>
         <protobuf.version>3.25.5</protobuf.version>
+        <!-- 1.21.4 or newer is needed for Docker Engine 29 -->
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencies>
@@ -37,7 +39,7 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- gRPC-klient til matchingserveren -->
+        <!-- gRPC client for the matching server -->
         <dependency>
             <groupId>io.grpc</groupId>
             <artifactId>grpc-netty-shaded</artifactId>
@@ -65,16 +67,46 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- BCrypt to hash passwords (NFR-03). Only the crypto module, not all of Spring Security. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <!-- Tests: JUnit 5, Mockito and MockMvc -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Integration tests against a real PostgreSQL in Docker -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Integration test of the gRPC client against an in-process gRPC server -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-inprocess</artifactId>
+            <version>${grpc.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <profiles>
-        <!-- Når VS Code eller Eclipse bygger projektet (m2e), bruges target-ide, så IDE'en og Maven
-             i terminalen ikke bygger oven i hinanden og sletter hinandens klasser -->
+        <!-- When VS Code or Eclipse builds the project (m2e), target-ide is used, so the IDE and Maven
+             in the terminal do not build on top of each other and delete each other's classes -->
         <profile>
             <id>ide</id>
             <activation>
@@ -83,7 +115,7 @@
                 </property>
             </activation>
             <properties>
-                <!-- IDE'en kan ikke køre protoc. Den bruger koden, som Maven har genereret i src/main/generated. -->
+                <!-- The IDE cannot run protoc. It uses the code Maven has generated in src/main/generated. -->
                 <protoc.skip>true</protoc.skip>
             </properties>
             <build>
@@ -110,14 +142,14 @@
                 <artifactId>protobuf-maven-plugin</artifactId>
                 <version>0.6.1</version>
                 <configuration>
-                    <!-- Den fælles kontrakt med matchingserveren (designdokumentet afsnit 3.7) -->
-                    <protoSourceRoot>${project.basedir}/../kontrakter</protoSourceRoot>
+                    <!-- The shared contract with the matching server (design document section 3.7) -->
+                    <protoSourceRoot>${project.basedir}/../contracts</protoSourceRoot>
                     <protocArtifact>com.google.protobuf:protoc:${protobuf.version}:exe:${os.detected.classifier}</protocArtifact>
                     <pluginId>grpc-java</pluginId>
                     <pluginArtifact>io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:${os.detected.classifier}</pluginArtifact>
-                    <!-- Koden genereres i en almindelig kildemappe og ikke i target, da VS Codes Java-udvidelse
-                         bygger i target og ellers sletter de genererede klasser. Begge mål skriver i samme mappe,
-                         så den må ikke tømmes mellem dem. -->
+                    <!-- The code is generated in an ordinary source folder and not in target, because the VS Code
+                         Java extension builds in target and would otherwise delete the generated classes.
+                         Both goals write to the same folder, so it must not be cleared between them. -->
                     <outputDirectory>${project.basedir}/src/main/generated</outputDirectory>
                     <clearOutputDirectory>false</clearOutputDirectory>
                 </configuration>
@@ -131,12 +163,12 @@
                 </executions>
             </plugin>
             <plugin>
-                <!-- Fortæller både Maven og VS Code, at src/main/generated er en kildemappe -->
+                <!-- Tells both Maven and VS Code that src/main/generated is a source folder -->
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>tilfoej-genereret-kode</id>
+                        <id>add-generated-code</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>add-source</goal>

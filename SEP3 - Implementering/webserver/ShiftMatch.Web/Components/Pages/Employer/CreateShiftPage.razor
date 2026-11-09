@@ -1,0 +1,116 @@
+@page "/employer/create-shift"
+@layout EmployerLayout
+@inject ShiftClient ShiftClient
+@inject NavigationManager Navigation
+
+@* UC-4 Create shift (FR-06, FR-07) *@
+<PageTitle>Opret vagt - ShiftMatch</PageTitle>
+
+<PageHeader Title="Opret vagt" Subtitle="Beskriv vagten, så vikarer kan ansøge"/>
+<ErrorMessage Text="@error"/>
+
+<div class="profile-grid">
+
+    <section class="profile-card wide-card">
+        <h2>Vagten</h2>
+
+        <div class="time-grid">
+            <div class="availability-field">
+                <label for="date">Dato</label>
+                <input id="date" type="date" @bind="date"/>
+            </div>
+            <div class="availability-field">
+                <label for="from">Fra tidspunkt</label>
+                <input id="from" type="time" @bind="from"/>
+            </div>
+            <div class="availability-field">
+                <label for="to">Til tidspunkt</label>
+                <input id="to" type="time" @bind="to"/>
+            </div>
+        </div>
+
+        <label for="description" style="margin-top: 16px">Beskrivelse af opgaven</label>
+        <textarea id="description" placeholder="Fx dansk i 4.b, to lektioner før frokost" @bind="description"></textarea>
+    </section>
+
+    <section class="profile-card wide-card">
+        <h2>Kompetencekrav</h2>
+
+        <p class="section-description">
+            Angiv de kompetencer, en vikar skal have for at dække vagten. Uden kompetencekrav opfylder alle ansøgere kravene.
+        </p>
+
+        <div class="competence-list" data-test="required">
+            @foreach (var c in required)
+            {
+                <div class="competence">
+                    @c
+                    <button type="button" title="Fjern @c" @onclick="() => required.Remove(c)">×</button>
+                </div>
+            }
+        </div>
+
+        <form class="add-competence" @onsubmit="AddRequirement" @onsubmit:preventDefault="true">
+            <input type="text" placeholder="Fx dansk eller børneattest" data-test="new-requirement" @bind="newRequirement"/>
+            <button type="submit">Tilføj</button>
+        </form>
+    </section>
+
+</div>
+
+<button class="save-button" data-test="create" @onclick="Create" disabled="@busy">Opret vagt</button>
+
+@code {
+    private DateOnly? date;
+    private TimeOnly? from;
+    private TimeOnly? to;
+    private string description = "";
+    private string newRequirement = "";
+    private readonly List<string> required = [];
+    private bool busy;
+    private string? error;
+
+    private void AddRequirement()
+    {
+        var name = newRequirement.Trim();
+        if (name.Length > 0 && !required.Contains(name, StringComparer.OrdinalIgnoreCase))
+        {
+            required.Add(name);
+        }
+        newRequirement = "";
+    }
+
+    // US-2.1: the logic server rejects a missing field, an end before the start (AK2) and a start in the past (AK3)
+    private async Task Create()
+    {
+        error = null;
+        if (date is null || from is null || to is null)
+        {
+            error = "Udfyld dato, fra tidspunkt og til tidspunkt.";
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(newRequirement))
+        {
+            AddRequirement();
+        }
+        busy = true;
+        try
+        {
+            var start = date.Value.ToDateTime(from.Value);
+            var end = date.Value.ToDateTime(to.Value);
+            await ShiftClient.CreateShiftAsync(new CreateShift(
+                new DateTimeOffset(start, TimeZoneInfo.Local.GetUtcOffset(start)),
+                new DateTimeOffset(end, TimeZoneInfo.Local.GetUtcOffset(end)),
+                description, required));
+            Navigation.NavigateTo("/employer/shifts");
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

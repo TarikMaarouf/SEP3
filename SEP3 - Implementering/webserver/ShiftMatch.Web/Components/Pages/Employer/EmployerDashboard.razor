@@ -1,0 +1,78 @@
+@page "/employer/dashboard"
+@layout EmployerLayout
+@inject ShiftClient ShiftClient
+
+<PageTitle>Dashboard - ShiftMatch</PageTitle>
+
+<PageHeader Title="Dashboard" Subtitle="Overblik over dine vagter"/>
+<ErrorMessage Text="@error"/>
+
+@if (shifts is null)
+{
+    <p class="loading">Henter …</p>
+}
+else
+{
+    <div class="overview">
+        <div class="overview-card">
+            <span>Ledige vagter</span>
+            <strong data-test="open-count">@shifts.Count(s => s.Status == "OPEN")</strong>
+            <p>Mangler at blive dækket</p>
+        </div>
+
+        <div class="overview-card">
+            <span>Tildelte vagter</span>
+            <strong data-test="assigned-count">@shifts.Count(s => s.Status == "ASSIGNED")</strong>
+            <p>Dækket af en vikar</p>
+        </div>
+
+        <div class="overview-card">
+            <span>Ansøgninger</span>
+            <strong data-test="application-count">@shifts.Where(s => s.Status == "OPEN").Sum(s => s.ApplicationCount)</strong>
+            <p>På dine ledige vagter</p>
+        </div>
+    </div>
+
+    <section class="dashboard-section">
+        <div class="section-header">
+            <h2>Ledige vagter med ansøgere</h2>
+            <a href="/employer/shifts">Se alle vagter</a>
+        </div>
+
+        @{ var waiting = shifts.Where(s => s.Status == "OPEN" && s.ApplicationCount > 0).ToList(); }
+        @if (waiting.Count == 0)
+        {
+            <p class="loading">Ingen ledige vagter har ansøgere lige nu.</p>
+        }
+        @foreach (var s in waiting)
+        {
+            <div class="shift-row">
+                <div>
+                    <strong>@s.Description</strong>
+                    <p>@Format.DateAndTime(s.Start, s.End) · @s.ApplicationCount ansøgere</p>
+                </div>
+                <a class="details-button" href="/employer/shifts/@s.Id/applicants">Se ansøgere</a>
+            </div>
+        }
+    </section>
+
+    <a class="primary-button" href="/employer/create-shift">Opret ny vagt</a>
+}
+
+@code {
+    private List<OwnShift>? shifts;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            shifts = await ShiftClient.GetOwnShiftsAsync();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            shifts = [];
+        }
+    }
+}

@@ -21,7 +21,7 @@ obj/
 target/
 target-ide/
 # gRPC-kode, som Maven genererer ud fra matching.proto
-src/main/generated/
+**/src/main/generated/
 build/
 .gradle/
 !gradle/wrapper/gradle-wrapper.jar

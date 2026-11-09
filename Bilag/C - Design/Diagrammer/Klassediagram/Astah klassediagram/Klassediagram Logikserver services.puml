@@ -1,80 +1,80 @@
 @startuml
 left to right direction
-class Kontoservice <<Service>> {
-  + opretKonto(navn : String, email : String, adgangskode : String, rolle : Rolle) : Bruger
-  + logInd(email : String, adgangskode : String) : LoginSvar
+class AccountService <<Service>> {
+  + createAccount(name : String, email : String, password : String, role : Role) : User
+  + logIn(email : String, password : String) : LoginResponse
 }
-class Profilservice <<Service>> {
-  + hentProfil(vikarId : Long) : Vikar
-  + tilfoejKompetence(vikarId : Long, navn : String) : Kompetence
-  + fjernKompetence(vikarId : Long, kompetenceId : Long) : void
-  + tilfoejTilgaengelighed(vikarId : Long, start : OffsetDateTime, slut : OffsetDateTime) : Tilgaengelighed
-  + fjernTilgaengelighed(vikarId : Long, tilgaengelighedId : Long) : void
+class ProfileService <<Service>> {
+  + getProfile(substituteId : Long) : Substitute
+  + addCompetence(substituteId : Long, name : String) : Competence
+  + removeCompetence(substituteId : Long, competenceId : Long) : void
+  + addAvailability(substituteId : Long, start : OffsetDateTime, end : OffsetDateTime) : Availability
+  + removeAvailability(substituteId : Long, availabilityId : Long) : void
 }
-class Vagtservice <<Service>> {
-  + opretVagt(arbejdsgiverId : Long, start : OffsetDateTime, slut : OffsetDateTime, beskrivelse : String, kompetencekrav : List<String>) : Vagt
-  + hentEgneVagter(arbejdsgiverId : Long) : List<Vagt>
-  + hentLedigeVagter(vikarId : Long, kunPassende : boolean) : List<Vagt>
-  + hentVagtDetaljer(vikarId : Long, vagtId : Long) : Vurdering
+class ShiftService <<Service>> {
+  + createShift(employerId : Long, start : OffsetDateTime, end : OffsetDateTime, description : String, requiredCompetences : List<String>) : Shift
+  + getOwnShifts(employerId : Long) : List<Shift>
+  + getOpenShifts(substituteId : Long, suitableOnly : boolean) : List<Shift>
+  + getShiftDetails(substituteId : Long, shiftId : Long) : Assessment
 }
-class Ansoegningsservice <<Service>> {
-  + ansoegOmVagt(vikarId : Long, vagtId : Long) : Ansoegning
-  + hentEgneAnsoegninger(vikarId : Long) : List<Ansoegning>
-  + hentAnsoegere(arbejdsgiverId : Long, vagtId : Long) : List<Vurdering>
-  + hentVurdering(arbejdsgiverId : Long, ansoegningId : Long) : Vurdering
-  + godkendAnsoegning(arbejdsgiverId : Long, ansoegningId : Long) : Vagt
-  + afvisAnsoegning(arbejdsgiverId : Long, ansoegningId : Long) : Ansoegning
+class ApplicationService <<Service>> {
+  + applyForShift(substituteId : Long, shiftId : Long) : Application
+  + getOwnApplications(substituteId : Long) : List<Application>
+  + getApplicants(employerId : Long, shiftId : Long) : List<Assessment>
+  + getAssessment(employerId : Long, applicationId : Long) : Assessment
+  + approveApplication(employerId : Long, applicationId : Long) : Shift
+  + rejectApplication(employerId : Long, applicationId : Long) : Application
 }
 
-interface BrugerRepository <<Repository>> {
-  + findByEmail(email : String) : Optional<Bruger>
+interface UserRepository <<Repository>> {
+  + findByEmail(email : String) : Optional<User>
   + existsByEmail(email : String) : boolean
-  + laasVikar(id : Long) : Vikar
+  + lockSubstitute(id : Long) : Substitute
 }
-interface KompetenceRepository <<Repository>> {
-  + findByNavn(navn : String) : Optional<Kompetence>
+interface CompetenceRepository <<Repository>> {
+  + findByName(name : String) : Optional<Competence>
 }
-interface VagtRepository <<Repository>> {
-  + findByArbejdsgiverId(id : Long) : List<Vagt>
-  + findLedige(nu : OffsetDateTime) : List<Vagt>
+interface ShiftRepository <<Repository>> {
+  + findByEmployerId(id : Long) : List<Shift>
+  + findOpen(now : OffsetDateTime) : List<Shift>
 }
-interface AnsoegningRepository <<Repository>> {
-  + findByVikarId(id : Long) : List<Ansoegning>
-  + findByVagtId(id : Long) : List<Ansoegning>
-  + existsByVikarIdAndVagtId(vikarId : Long, vagtId : Long) : boolean
+interface ApplicationRepository <<Repository>> {
+  + findBySubstituteId(id : Long) : List<Application>
+  + findByShiftId(id : Long) : List<Application>
+  + existsBySubstituteIdAndShiftId(substituteId : Long, shiftId : Long) : boolean
 }
-interface MatchingKlient {
-  + vurderAnsoegere(vagt : Vagt, vikarer : List<Vikar>) : List<Vurdering>
-  + vurderVagter(vikar : Vikar, vagter : List<Vagt>) : List<Vurdering>
+interface MatchingClient {
+  + assessApplicants(shift : Shift, substitutes : List<Substitute>) : List<Assessment>
+  + assessShifts(substitute : Substitute, shifts : List<Shift>) : List<Assessment>
 }
-class GrpcMatchingKlient
-class Vurdering <<record>> {
-  vagtId : Long
-  vikarId : Long
-  krav : List<KravResultat>
-  tilgaengeligIHeleVagten : boolean
+class GrpcMatchingClient
+class Assessment <<record>> {
+  shiftId : Long
+  substituteId : Long
+  requirements : List<RequirementResult>
+  availableForWholeShift : boolean
   relevant : boolean
 }
 class TokenService {
-  + udsted(bruger : Bruger) : String
-  + valider(token : String) : Long
+  + issue(user : User) : String
+  + validate(token : String) : Long
 }
-class AdgangskodeHasher {
-  + hash(adgangskode : String) : String
-  + matcher(adgangskode : String, hash : String) : boolean
+class PasswordHasher {
+  + hash(password : String) : String
+  + matches(password : String, hash : String) : boolean
 }
-MatchingKlient <|.. GrpcMatchingKlient
-Kontoservice --> BrugerRepository
-Kontoservice --> TokenService
-Kontoservice --> AdgangskodeHasher
-Profilservice --> BrugerRepository
-Profilservice --> KompetenceRepository
-Vagtservice --> VagtRepository
-Vagtservice --> KompetenceRepository
-Vagtservice --> MatchingKlient
-Ansoegningsservice --> AnsoegningRepository
-Ansoegningsservice --> VagtRepository
-Ansoegningsservice --> BrugerRepository
-Ansoegningsservice --> MatchingKlient
-MatchingKlient ..> Vurdering
+MatchingClient <|.. GrpcMatchingClient
+AccountService --> UserRepository
+AccountService --> TokenService
+AccountService --> PasswordHasher
+ProfileService --> UserRepository
+ProfileService --> CompetenceRepository
+ShiftService --> ShiftRepository
+ShiftService --> CompetenceRepository
+ShiftService --> MatchingClient
+ApplicationService --> ApplicationRepository
+ApplicationService --> ShiftRepository
+ApplicationService --> UserRepository
+ApplicationService --> MatchingClient
+MatchingClient ..> Assessment
 @enduml

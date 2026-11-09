@@ -1,69 +1,69 @@
 @startuml
-abstract class Bruger <<Entity>> {
+abstract class User <<Entity>> {
   - id : Long
-  - navn : String
+  - name : String
   - email : String
-  - adgangskodeHash : String
-  + {abstract} getRolle() : Rolle
+  - passwordHash : String
+  + {abstract} getRole() : Role
 }
-class Vikar <<Entity>> {
-  + tilfoejKompetence(kompetence : Kompetence) : void
-  + fjernKompetence(kompetenceId : Long) : void
-  + tilfoejTilgaengelighed(tidsrum : Tidsrum) : Tilgaengelighed
-  + fjernTilgaengelighed(tilgaengelighedId : Long) : void
+class Substitute <<Entity>> {
+  + addCompetence(competence : Competence) : void
+  + removeCompetence(competenceId : Long) : void
+  + addAvailability(timeRange : TimeRange) : Availability
+  + removeAvailability(availabilityId : Long) : void
 }
-class Arbejdsgiver <<Entity>>
-class Kompetence <<Entity>> {
+class Employer <<Entity>>
+class Competence <<Entity>> {
   - id : Long
-  - navn : String
-  + {static} normaliser(navn : String) : String
+  - name : String
+  + {static} normalize(name : String) : String
 }
-class Tidsrum <<Embeddable>> {
+class TimeRange <<Embeddable>> {
   - start : OffsetDateTime
-  - slut : OffsetDateTime
-  + Tidsrum(start : OffsetDateTime, slut : OffsetDateTime)
-  + overlapper(andet : Tidsrum) : boolean
+  - end : OffsetDateTime
+  + TimeRange(start : OffsetDateTime, end : OffsetDateTime)
+  + overlaps(other : TimeRange) : boolean
 }
-class Tilgaengelighed <<Entity>> {
+class Availability <<Entity>> {
   - id : Long
 }
-class Vagt <<Entity>> {
+class Shift <<Entity>> {
   - id : Long
-  - beskrivelse : String
-  - status : Vagtstatus
+  - description : String
+  - status : ShiftStatus
   - version : Long
-  + erLedig(nu : OffsetDateTime) : boolean
-  + antalAnsoegninger() : int
-  + tildel(ansoegning : Ansoegning) : void
+  + isOpen(now : OffsetDateTime) : boolean
+  + applicationCount() : int
+  + assign(application : Application) : void
 }
-class Ansoegning <<Entity>> {
+class Application <<Entity>> {
   - id : Long
-  - status : Ansoegningsstatus
-  + godkend() : void
-  + afvis() : void
+  - status : ApplicationStatus
+  + approve() : void
+  + reject() : void
 }
-enum Rolle {
-  VIKAR
-  ARBEJDSGIVER
+enum Role {
+  SUBSTITUTE
+  EMPLOYER
 }
-enum Vagtstatus {
-  LEDIG
-  TILDELT
+enum ShiftStatus {
+  OPEN
+  ASSIGNED
 }
-enum Ansoegningsstatus {
-  AFVENTER
-  GODKENDT
-  AFVIST
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
-Bruger <|-- Vikar
-Bruger <|-- Arbejdsgiver
-Bruger ..> Rolle
-Arbejdsgiver "1" -- "0..*" Vagt : opretter >
-Vikar "0..*" --> "0..*" Kompetence : kompetencer
-Vagt "0..*" --> "0..*" Kompetence : kompetencekrav
-Vikar "1" *-- "0..*" Tilgaengelighed : tilgaengelighed
-Vikar "1" -- "0..*" Ansoegning : indsender >
-Vagt "1" -- "0..*" Ansoegning : modtager >
-Tilgaengelighed *-- "1" Tidsrum : tidsrum
-Vagt *-- "1" Tidsrum : tidsrum
+User <|-- Substitute
+User <|-- Employer
+User ..> Role
+Employer "1" -- "0..*" Shift : creates >
+Substitute "0..*" --> "0..*" Competence : competences
+Shift "0..*" --> "0..*" Competence : requiredCompetences
+Substitute "1" *-- "0..*" Availability : availability
+Substitute "1" -- "0..*" Application : submits >
+Shift "1" -- "0..*" Application : receives >
+Availability *-- "1" TimeRange : timeRange
+Shift *-- "1" TimeRange : timeRange
 @enduml

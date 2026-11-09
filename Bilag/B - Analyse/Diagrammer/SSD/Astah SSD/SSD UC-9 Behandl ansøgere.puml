@@ -1,26 +1,26 @@
 @startuml
-actor "A2 Arbejdsgiver" as Aktoer
+actor "A2 Employer" as Actor
 participant System
 
-Aktoer -> System : hentAnsøgere(vagt)
-alt der er relevante ansøgere (trin 2-3)
-  System --> Aktoer : ansøgere markeret som relevante eller ikke relevante
-else ingen ansøgere er relevante (3a)
-  System --> Aktoer : ansøgere markeret som ikke relevante og besked om, at ingen er relevante
+Actor -> System : getApplicants(shift)
+alt there are relevant applicants (steps 2-3)
+  System --> Actor : applicants marked as relevant or not relevant
+else no applicants are relevant (3a)
+  System --> Actor : applicants marked as not relevant and a message that none are relevant
 end
-loop indtil en ansøger er godkendt
-  Aktoer -> System : hentVurdering(ansøgning)
-  System --> Aktoer : opfyldte kompetencekrav og tilgængelighed
-  alt arbejdsgiveren godkender (trin 6)
-    Aktoer -> System : godkendAnsøgning(ansøgning)
-    alt ingen overlap (trin 7-8)
-      System --> Aktoer : vagt tildelt, øvrige ansøgninger afvist
-    else ansøgeren er tildelt en overlappende vagt (7a)
-      System --> Aktoer : afvist med forklarende besked
+loop until an applicant is approved
+  Actor -> System : getAssessment(application)
+  System --> Actor : required competences met and availability
+  alt the employer approves (step 6)
+    Actor -> System : approveApplication(application)
+    alt no overlap (steps 7-8)
+      System --> Actor : shift assigned, other applications rejected
+    else the applicant is assigned an overlapping shift (7a)
+      System --> Actor : rejected with an explanatory message
     end
-  else arbejdsgiveren afviser (6a)
-    Aktoer -> System : afvisAnsøgning(ansøgning)
-    System --> Aktoer : ansøgning afvist
+  else the employer rejects (6a)
+    Actor -> System : rejectApplication(application)
+    System --> Actor : application rejected
   end
 end
 @enduml

@@ -1,0 +1,76 @@
+@page "/substitute/open-shifts"
+@layout SubstituteLayout
+@inject ShiftClient ShiftClient
+
+@* UC-6 Find open shift, steps 1–2 (FR-09, FR-11) *@
+<PageTitle>Ledige vagter - ShiftMatch</PageTitle>
+
+<PageHeader Title="Ledige vagter" Subtitle="Find en vagt der passer til dig"/>
+
+<label class="toggle">
+    <input type="checkbox" data-test="suitable-only" checked="@suitableOnly" @onchange="ToggleSuitable"/>
+    Vis kun vagter, der passer til mine kompetencer og min tilgængelighed
+</label>
+
+<ErrorMessage Text="@error"/>
+
+@if (shifts is null)
+{
+    <p class="loading">Henter vagter …</p>
+}
+else if (shifts.Count == 0)
+{
+    <div class="empty" data-test="empty">
+        @(suitableOnly ? "Der er ingen ledige vagter, der passer til dig lige nu." : "Der er ingen ledige vagter lige nu.")
+    </div>
+}
+else
+{
+    <div class="shift-list">
+        @foreach (var s in shifts)
+        {
+            <div class="shift-card" data-test="shift">
+                <div>
+                    <h3>@s.Description</h3>
+                    <p>@Format.DateAndTime(s.Start, s.End)</p>
+                    <p>@s.Employer</p>
+                    @if (s.RequiredCompetences.Count > 0)
+                    {
+                        <p>Kompetencekrav: @string.Join(", ", s.RequiredCompetences)</p>
+                    }
+                </div>
+
+                <a href="/substitute/shifts/@s.Id" class="details-button">Se detaljer</a>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Shift>? shifts;
+    private bool suitableOnly;
+    private string? error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    // US-3.3: the substitute can choose to see only the shifts that fit (AK1) and go back to all of them (AK2)
+    private async Task ToggleSuitable(ChangeEventArgs e)
+    {
+        suitableOnly = (bool)(e.Value ?? false);
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        error = null;
+        try
+        {
+            shifts = await ShiftClient.GetOpenShiftsAsync(suitableOnly);
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            shifts = [];
+        }
+    }
+}

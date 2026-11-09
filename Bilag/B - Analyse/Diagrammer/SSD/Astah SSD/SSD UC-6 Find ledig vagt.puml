@@ -1,13 +1,13 @@
 @startuml
-actor "A1 Vikar" as Aktoer
+actor "A1 Substitute" as Actor
 participant System
 
-Aktoer -> System : hentLedigeVagter(kunPassende)
-alt der findes ledige vagter (trin 2)
-  System --> Aktoer : ledige vagter med starttidspunkt i fremtiden
-  Aktoer -> System : hentVagtDetaljer(vagt)
-  System --> Aktoer : tidsrum, beskrivelse, kompetencekrav, arbejdsgiver og opfyldte krav
-else der findes ingen ledige vagter (2a)
-  System --> Aktoer : besked om, at der ikke er ledige vagter
+Actor -> System : getOpenShifts(suitableOnly)
+alt there are open shifts (step 2)
+  System --> Actor : open shifts with a start time in the future
+  Actor -> System : getShiftDetails(shift)
+  System --> Actor : time range, description, required competences, employer and requirements met
+else there are no open shifts (2a)
+  System --> Actor : message that there are no open shifts
 end
 @enduml

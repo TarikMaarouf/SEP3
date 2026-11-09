@@ -1,34 +1,34 @@
 using Grpc.Core;
 using ShiftMatch.Matching.Grpc;
-using ShiftMatch.Matching.Regler;
+using ShiftMatch.Matching.Rules;
 
 namespace ShiftMatch.Matching.Services;
 
-// Implementerer kontrakten i matching.proto. Serveren har ingen database og får alle data i kaldet.
+// Implements the contract in matching.proto. The server has no database and receives all data in the call.
 public class MatchingServiceImpl : MatchingService.MatchingServiceBase
 {
-    private readonly Matchingvurdering matchingvurdering;
+    private readonly MatchingAssessor assessor;
     private readonly ILogger<MatchingServiceImpl> log;
 
-    public MatchingServiceImpl(Matchingvurdering matchingvurdering, ILogger<MatchingServiceImpl> log)
+    public MatchingServiceImpl(MatchingAssessor assessor, ILogger<MatchingServiceImpl> log)
     {
-        this.matchingvurdering = matchingvurdering;
+        this.assessor = assessor;
         this.log = log;
     }
 
-    public override Task<VurderingsSvar> VurderAnsoegere(AnsoegerAnmodning anmodning, ServerCallContext kontekst)
+    public override Task<AssessmentResponse> AssessApplicants(ApplicantsRequest request, ServerCallContext context)
     {
-        log.LogInformation("VurderAnsoegere: vagt {VagtId} med {Antal} ansøgere", anmodning.Vagt.Id, anmodning.Vikarer.Count);
-        var svar = new VurderingsSvar();
-        svar.Vurderinger.AddRange(anmodning.Vikarer.Select(vikar => matchingvurdering.Vurder(anmodning.Vagt, vikar)));
-        return Task.FromResult(svar);
+        log.LogInformation("AssessApplicants: shift {ShiftId} with {Count} applicants", request.Shift.Id, request.Substitutes.Count);
+        var response = new AssessmentResponse();
+        response.Assessments.AddRange(request.Substitutes.Select(substitute => assessor.Assess(request.Shift, substitute)));
+        return Task.FromResult(response);
     }
 
-    public override Task<VurderingsSvar> VurderVagter(VagtAnmodning anmodning, ServerCallContext kontekst)
+    public override Task<AssessmentResponse> AssessShifts(ShiftsRequest request, ServerCallContext context)
     {
-        log.LogInformation("VurderVagter: vikar {VikarId} og {Antal} vagter", anmodning.Vikar.Id, anmodning.Vagter.Count);
-        var svar = new VurderingsSvar();
-        svar.Vurderinger.AddRange(anmodning.Vagter.Select(vagt => matchingvurdering.Vurder(vagt, anmodning.Vikar)));
-        return Task.FromResult(svar);
+        log.LogInformation("AssessShifts: substitute {SubstituteId} and {Count} shifts", request.Substitute.Id, request.Shifts.Count);
+        var response = new AssessmentResponse();
+        response.Assessments.AddRange(request.Shifts.Select(shift => assessor.Assess(shift, request.Substitute)));
+        return Task.FromResult(response);
     }
 }

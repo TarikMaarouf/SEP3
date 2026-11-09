@@ -1,0 +1,14 @@
+@inherits LayoutComponentBase
+
+<DashboardShell Role="SUBSTITUTE" Menu="menu">@Body</DashboardShell>
+
+@code {
+    private readonly (string Href, string Text)[] menu =
+    [
+        ("/substitute/dashboard", "Dashboard"),
+        ("/substitute/open-shifts", "Ledige vagter"),
+        ("/substitute/applications", "Mine ansøgninger"),
+        ("/substitute/upcoming-shifts", "Kommende vagter"),
+        ("/substitute/profile", "Profil"),
+    ];
+}

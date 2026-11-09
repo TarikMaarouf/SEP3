@@ -1,16 +1,16 @@
 @startuml
-|A1 Vikar / A2 Arbejdsgiver|
+|A1 Substitute / A2 Employer|
 start
-:Angiver navn, e-mail og adgangskode og vælger rollen vikar eller arbejdsgiver;
+:Enters name, e-mail and password and chooses the role substitute or employer;
 |System|
-if (Er alle obligatoriske felter udfyldt?) then (ja)
-  if (Er e-mailen allerede registreret?) then (nej)
-    :Opretter kontoen med den valgte rolle;
-  else (ja)
-    :Afviser oprettelsen med en forklarende besked;
+if (Are all required fields filled in?) then (yes)
+  if (Is the e-mail already registered?) then (no)
+    :Creates the account with the chosen role;
+  else (yes)
+    :Rejects the account with an explanatory message;
   endif
-else (nej)
-  :Afviser oprettelsen og viser, hvilket felt der mangler;
+else (no)
+  :Rejects the account and shows which field is missing;
 endif
 stop
 @enduml

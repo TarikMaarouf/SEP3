@@ -1,57 +1,57 @@
 @startuml
 hide circle
 skinparam linetype ortho
-entity "bruger" as bruger {
+entity "app_user" as user {
   * id : BIGSERIAL <<PK>>
   --
-  * navn : VARCHAR(100)
-  * email : VARCHAR(254) <<unik>>
-  * adgangskode_hash : VARCHAR(100)
-  * rolle : VARCHAR(20)
+  * name : VARCHAR(100)
+  * email : VARCHAR(254) <<unique>>
+  * password_hash : VARCHAR(100)
+  * role : VARCHAR(20)
 }
-entity "kompetence" as kompetence {
+entity "competence" as competence {
   * id : BIGSERIAL <<PK>>
   --
-  * navn : VARCHAR(100) <<unik>>
+  * name : VARCHAR(100) <<unique>>
 }
-entity "vikar_kompetence" as vk {
-  * vikar_id : BIGINT <<PK, FK>>
-  * kompetence_id : BIGINT <<PK, FK>>
+entity "substitute_competence" as substituteCompetence {
+  * substitute_id : BIGINT <<PK, FK>>
+  * competence_id : BIGINT <<PK, FK>>
 }
-entity "tilgaengelighed" as tg {
+entity "availability" as availability {
   * id : BIGSERIAL <<PK>>
   --
-  * vikar_id : BIGINT <<FK>>
-  * starttidspunkt : TIMESTAMPTZ
-  * sluttidspunkt : TIMESTAMPTZ
+  * substitute_id : BIGINT <<FK>>
+  * start_time : TIMESTAMPTZ
+  * end_time : TIMESTAMPTZ
 }
-entity "vagt" as vagt {
+entity "shift" as shift {
   * id : BIGSERIAL <<PK>>
   --
-  * arbejdsgiver_id : BIGINT <<FK>>
-  * starttidspunkt : TIMESTAMPTZ
-  * sluttidspunkt : TIMESTAMPTZ
-  * beskrivelse : TEXT
+  * employer_id : BIGINT <<FK>>
+  * start_time : TIMESTAMPTZ
+  * end_time : TIMESTAMPTZ
+  * description : TEXT
   * status : VARCHAR(10)
   * version : BIGINT
 }
-entity "vagt_kompetencekrav" as vkk {
-  * vagt_id : BIGINT <<PK, FK>>
-  * kompetence_id : BIGINT <<PK, FK>>
+entity "shift_required_competence" as shiftRequiredCompetence {
+  * shift_id : BIGINT <<PK, FK>>
+  * competence_id : BIGINT <<PK, FK>>
 }
-entity "ansoegning" as ans {
+entity "application" as application {
   * id : BIGSERIAL <<PK>>
   --
-  * vikar_id : BIGINT <<FK>>
-  * vagt_id : BIGINT <<FK>>
+  * substitute_id : BIGINT <<FK>>
+  * shift_id : BIGINT <<FK>>
   * status : VARCHAR(10)
 }
-bruger ||--o{ vk : "vikar"
-kompetence ||--o{ vk
-bruger ||--o{ tg : "vikar"
-bruger ||--o{ vagt : "arbejdsgiver"
-vagt ||--o{ vkk
-kompetence ||--o{ vkk
-bruger ||--o{ ans : "vikar"
-vagt ||--o{ ans
+user ||--o{ substituteCompetence : "substitute"
+competence ||--o{ substituteCompetence
+user ||--o{ availability : "substitute"
+user ||--o{ shift : "employer"
+shift ||--o{ shiftRequiredCompetence
+competence ||--o{ shiftRequiredCompetence
+user ||--o{ application : "substitute"
+shift ||--o{ application
 @enduml

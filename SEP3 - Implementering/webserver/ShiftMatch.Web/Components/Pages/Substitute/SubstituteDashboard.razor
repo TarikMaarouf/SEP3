@@ -1,0 +1,101 @@
+@page "/substitute/dashboard"
+@layout SubstituteLayout
+@inject ShiftClient ShiftClient
+@inject ApplicationClient ApplicationClient
+
+<PageTitle>Dashboard - ShiftMatch</PageTitle>
+
+<PageHeader Title="Dashboard" Subtitle="Velkommen tilbage"/>
+<ErrorMessage Text="@error"/>
+
+@if (own is null || openCount is null)
+{
+    <p class="loading">Henter …</p>
+}
+else
+{
+    <div class="overview">
+        <div class="overview-card">
+            <span>Ledige vagter</span>
+            <strong data-test="open-count">@openCount</strong>
+            <p>Vagter du kan ansøge om</p>
+        </div>
+
+        <div class="overview-card">
+            <span>Afventende ansøgninger</span>
+            <strong data-test="pending-count">@own.Applications.Count(a => a.Status == "PENDING")</strong>
+            <p>Venter på arbejdsgiver</p>
+        </div>
+
+        <div class="overview-card">
+            <span>Kommende vagter</span>
+            <strong data-test="upcoming-count">@own.UpcomingShifts.Count</strong>
+            <p>Vagter du er tildelt</p>
+        </div>
+    </div>
+
+    <section class="dashboard-section">
+        <div class="section-header">
+            <h2>Mine ansøgninger</h2>
+            <a href="/substitute/applications">Se alle</a>
+        </div>
+
+        @if (own.Applications.Count == 0)
+        {
+            <p class="loading">Du har ikke ansøgt om nogen vagter endnu.</p>
+        }
+        @foreach (var a in own.Applications.Take(5))
+        {
+            <div class="shift-row">
+                <div>
+                    <strong>@a.Shift.Description</strong>
+                    <p>@Format.DateAndTime(a.Shift.Start, a.Shift.End) · @a.Shift.Employer</p>
+                </div>
+                <span class="status @Format.StatusClass(a.Status)">@Format.Status(a.Status)</span>
+            </div>
+        }
+    </section>
+
+    <section class="dashboard-section">
+        <div class="section-header">
+            <h2>Kommende vagter</h2>
+            <a href="/substitute/upcoming-shifts">Se alle</a>
+        </div>
+
+        @if (own.UpcomingShifts.Count == 0)
+        {
+            <p class="loading">Du har ingen kommende vagter.</p>
+        }
+        @foreach (var s in own.UpcomingShifts.Take(5))
+        {
+            <div class="shift-row">
+                <div>
+                    <strong>@s.Description</strong>
+                    <p>@Format.DateAndTime(s.Start, s.End) · @s.Employer</p>
+                </div>
+                <span class="status approved">Tildelt</span>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private OwnApplications? own;
+    private int? openCount;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            own = await ApplicationClient.GetOwnApplicationsAsync();
+            openCount = (await ShiftClient.GetOpenShiftsAsync(false)).Count;
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            own ??= new OwnApplications([], []);
+            openCount ??= 0;
+        }
+    }
+}

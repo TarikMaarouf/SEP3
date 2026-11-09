@@ -1,0 +1,32 @@
+@startuml
+participant "ApplicationClient" as Client
+participant "ApplicationController" as Ctrl
+participant "ApplicationService" as Svc
+participant "ApplicationRepository" as ARepo
+participant "GrpcMatchingClient" as MC
+participant "MatchingServiceImpl" as MS
+participant "MatchingAssessor" as MA
+participant "IRule" as Rule
+
+[-> Client : GetApplicantsAsync(shiftId) (step 1)
+Client -> Ctrl : GET /api/shifts/{id}/applications + token
+Ctrl -> Svc : getApplicants(employerId, shiftId)
+Svc -> ARepo : findByShiftId(shiftId)
+ARepo --> Svc : applications with substitutes
+Svc -> MC : assessApplicants(shift, substitutes)
+MC -> MS : AssessApplicants(ApplicantsRequest) via gRPC
+loop for each substitute (step 2)
+  MS -> MA : Assess(shift, substitute)
+  loop for each rule
+    MA -> Rule : Apply(shift, substitute, assessment)
+    Rule --> MA : met or not (D1, D2, DD3)
+  end
+  MA --> MS : assessment with relevant
+end
+MS --> MC : AssessmentResponse
+MC --> Svc : assessments
+Svc -> Svc : sorts relevant applicants first (step 3)
+Svc --> Ctrl : applicants
+Ctrl --> Client : 200 Applicants {noneRelevant, applicants}
+[<-- Client : Applicants. The page shows a message if none are relevant (3a)
+@enduml

@@ -1,7 +1,7 @@
 syntax = "proto3";
 
-// Kontrakt mellem logikserveren (Java, klient) og matchingserveren (C#, server).
-// Koden på begge sider genereres ud fra denne fil.
+// Contract between the logic server (Java, client) and the matching server (C#, server).
+// The code on both sides is generated from this file.
 package shiftmatch.matching;
 
 option java_package = "shiftmatch.matching.grpc";
@@ -11,52 +11,52 @@ option csharp_namespace = "ShiftMatch.Matching.Grpc";
 import "google/protobuf/timestamp.proto";
 
 service MatchingService {
-  // Én vagt og flere vikarer, fx alle ansøgere til en vagt (UC-9).
-  rpc VurderAnsoegere (AnsoegerAnmodning) returns (VurderingsSvar);
-  // Én vikar og flere vagter, fx de ledige vagter (UC-6).
-  rpc VurderVagter (VagtAnmodning) returns (VurderingsSvar);
+  // One shift and several substitutes, e.g. all applicants for a shift (UC-9).
+  rpc AssessApplicants (ApplicantsRequest) returns (AssessmentResponse);
+  // One substitute and several shifts, e.g. the open shifts (UC-6).
+  rpc AssessShifts (ShiftsRequest) returns (AssessmentResponse);
 }
 
-message Tidsrum {
+message TimeRange {
   google.protobuf.Timestamp start = 1;
-  google.protobuf.Timestamp slut = 2;
+  google.protobuf.Timestamp end = 2;
 }
 
-message Vagt {
+message Shift {
   int64 id = 1;
-  Tidsrum tidsrum = 2;
-  repeated string kompetencekrav = 3;  // normaliserede navne (DD2)
+  TimeRange time_range = 2;
+  repeated string required_competences = 3;  // normalized names (DD2)
 }
 
-message Vikar {
+message Substitute {
   int64 id = 1;
-  repeated string kompetencer = 2;     // normaliserede navne (DD2)
-  repeated Tidsrum tilgaengelighed = 3;
+  repeated string competences = 2;           // normalized names (DD2)
+  repeated TimeRange availability = 3;
 }
 
-message AnsoegerAnmodning {
-  Vagt vagt = 1;
-  repeated Vikar vikarer = 2;
+message ApplicantsRequest {
+  Shift shift = 1;
+  repeated Substitute substitutes = 2;
 }
 
-message VagtAnmodning {
-  Vikar vikar = 1;
-  repeated Vagt vagter = 2;
+message ShiftsRequest {
+  Substitute substitute = 1;
+  repeated Shift shifts = 2;
 }
 
-message KravResultat {
-  string kompetence = 1;
-  bool opfyldt = 2;
+message RequirementResult {
+  string competence = 1;
+  bool met = 2;
 }
 
-message Vurdering {
-  int64 vagt_id = 1;
-  int64 vikar_id = 2;
-  repeated KravResultat krav = 3;
-  bool tilgaengelig_i_hele_vagten = 4;
-  bool relevant = 5;                   // alle krav opfyldt og tilgængelig (D1, D2)
+message Assessment {
+  int64 shift_id = 1;
+  int64 substitute_id = 2;
+  repeated RequirementResult requirements = 3;
+  bool available_for_whole_shift = 4;
+  bool relevant = 5;                         // all requirements met and available (D1, D2)
 }
 
-message VurderingsSvar {
-  repeated Vurdering vurderinger = 1;
+message AssessmentResponse {
+  repeated Assessment assessments = 1;
 }

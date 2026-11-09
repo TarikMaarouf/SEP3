@@ -1,11 +1,11 @@
 @startuml
-actor "A2 Arbejdsgiver" as Aktoer
+actor "A2 Employer" as Actor
 participant System
 
-Aktoer -> System : opretVagt(start, slut, beskrivelse, kompetencekrav)
-alt oplysningerne er gyldige (trin 5-6)
-  System --> Aktoer : vagt oprettet med status ledig
-else oplysningerne er ugyldige eller mangler (5a-5c)
-  System --> Aktoer : afvist med forklarende besked
+Actor -> System : createShift(start, end, description, requiredCompetences)
+alt the details are valid (steps 5-6)
+  System --> Actor : shift created with status open
+else the details are invalid or missing (5a-5c)
+  System --> Actor : rejected with an explanatory message
 end
 @enduml
