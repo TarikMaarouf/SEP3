@@ -3,12 +3,14 @@
 <DashboardShell Role="SUBSTITUTE" Menu="menu">@Body</DashboardShell>
 
 @code {
-    private readonly (string Href, string Text)[] menu =
+    private readonly (string Href, string Text, string Icon)[] menu =
     [
-        ("/substitute/dashboard", "Dashboard"),
-        ("/substitute/open-shifts", "Ledige vagter"),
-        ("/substitute/applications", "Mine ansøgninger"),
-        ("/substitute/upcoming-shifts", "Kommende vagter"),
-        ("/substitute/profile", "Profil"),
+        ("/substitute/dashboard", "Dashboard", "home"),
+        ("/substitute/match", "Match", "heart"),
+        ("/substitute/open-shifts", "Ledige vagter", "search"),
+        ("/substitute/applications", "Mine ansøgninger", "file"),
+        ("/substitute/upcoming-shifts", "Kommende vagter", "calendar"),
+        ("/substitute/messages", "Beskeder", "message"),
+        ("/substitute/profile", "Profil", "user"),
     ];
 }

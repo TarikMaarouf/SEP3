@@ -1,5 +1,7 @@
 @inject LoginState LoginState
 @inject NavigationManager Navigation
+@inject UnreadMessages UnreadMessages
+@implements IDisposable
 
 @* Shared page frame with the sidebar from the design. Only shows the page if the user is logged in with the right role. *@
 @if (ready)
@@ -7,17 +9,29 @@
     <div class="dashboard-page">
         <aside class="sidebar">
             <div class="sidebar-logo">
-                📅 <span>Shift<span class="blue">Match</span></span>
+                <Icon Name="calendar" Size="30"/> <span>ShiftMatch</span>
             </div>
 
             <nav>
-                @foreach (var (href, text) in Menu)
+                @foreach (var (href, text, icon) in Menu)
                 {
-                    <NavLink href="@href" Match="NavLinkMatch.Prefix" ActiveClass="active">@text</NavLink>
+                    <NavLink href="@href" Match="NavLinkMatch.Prefix" ActiveClass="active">
+                        <Icon Name="@icon"/> <span>@text</span>
+                        @if (icon == "message" && UnreadMessages.Count > 0)
+                        {
+                            <span class="menu-badge" data-test="menu-unread">@UnreadMessages.Count</span>
+                        }
+                    </NavLink>
                 }
             </nav>
 
-            <button class="logout" data-test="logout" @onclick="LogOut">Log ud</button>
+            @* the wave at the bottom of the menu, as in the design *@
+            <svg class="sidebar-wave" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 150 C 90 210, 170 40, 300 30 L300 260 L0 260 Z" fill="rgba(59,130,246,0.35)"/>
+                <path d="M0 210 C 110 250, 190 110, 300 100 L300 260 L0 260 Z" fill="rgba(37,99,235,0.35)"/>
+            </svg>
+
+            <button class="logout" data-test="logout" @onclick="LogOut"><Icon Name="logout"/> <span>Log ud</span></button>
         </aside>
 
         <main class="dashboard-content">
@@ -28,7 +42,7 @@
 
 @code {
     [Parameter, EditorRequired] public string Role { get; set; } = "";
-    [Parameter, EditorRequired] public (string Href, string Text)[] Menu { get; set; } = [];
+    [Parameter, EditorRequired] public (string Href, string Text, string Icon)[] Menu { get; set; } = [];
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private bool ready;
@@ -48,6 +62,20 @@
             return;
         }
         ready = true;
+        // the number of unread messages in the menu, fetched again every 20 seconds
+        UnreadMessages.Changed += OnUnreadChanged;
+        await UnreadMessages.RefreshAsync();
+        timer = new Timer(_ => InvokeAsync(UnreadMessages.RefreshAsync), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
+    }
+
+    private Timer? timer;
+
+    private void OnUnreadChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        timer?.Dispose();
+        UnreadMessages.Changed -= OnUnreadChanged;
     }
 
     private async Task LogOut()

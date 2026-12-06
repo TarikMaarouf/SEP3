@@ -62,10 +62,16 @@ else
 
     private async Task Load()
     {
+        // if the box is ticked while a list is loading, only the result for the newest choice is shown
+        var choice = suitableOnly;
         error = null;
         try
         {
-            shifts = await ShiftClient.GetOpenShiftsAsync(suitableOnly);
+            var result = await ShiftClient.GetOpenShiftsAsync(choice);
+            if (choice == suitableOnly)
+            {
+                shifts = result;
+            }
         }
         catch (ApiException e)
         {

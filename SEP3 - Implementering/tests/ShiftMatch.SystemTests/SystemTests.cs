@@ -99,6 +99,22 @@ public class SystemTests
     }
 
     [Fact]
+    public async Task US_1_4_AK3_a_removed_time_period_no_longer_counts_in_the_assessment()
+    {
+        var school = await api.NewUser("EMPLOYER", "Skole tidsrum");
+        var substitute = await api.NewUser("SUBSTITUTE", "Vikar tidsrum");
+        await api.AddAvailability(substitute, Day(2, 7), Day(2, 17));
+        var shift = await api.CreateShift(school, Day(2, 8), Day(2, 12), "Uden krav");
+        var application = await api.Apply(substitute, shift);
+        Assert.True(await Relevant(school, application));
+
+        var availabilityId = (await api.Send(HttpMethod.Get, "api/profile", substitute.Token)).Body!["availability"]![0]!["id"]!.GetValue<long>();
+        Assert.Equal(HttpStatusCode.NoContent, (await api.Send(HttpMethod.Delete, $"api/profile/availability/{availabilityId}", substitute.Token)).Status);
+
+        Assert.False(await Relevant(school, application));
+    }
+
+    [Fact]
     public async Task US_4_2_overlapping_shifts_are_rejected_and_back_to_back_shifts_are_accepted()
     {
         var school = await api.NewUser("EMPLOYER", "Skole overlap");
@@ -178,6 +194,58 @@ public class SystemTests
             Assert.False(string.IsNullOrWhiteSpace(response.Body!["message"]!.GetValue<string>())); // NFR-06
         }
     }
+
+    [Fact]
+    public async Task FR_19_to_FR_21_after_a_match_both_are_notified_see_the_shift_in_the_calendar_and_can_write()
+    {
+        var school = await api.NewUser("EMPLOYER", "Beskedskolen");
+        var anna = await api.NewUser("SUBSTITUTE", "Anna Besked");
+        var bo = await api.NewUser("SUBSTITUTE", "Bo Besked");
+        var shift = await api.CreateShift(school, Day(1, 8), Day(1, 12), "Natur/teknologi i 5.a");
+        var annasApplication = await api.Apply(anna, shift);
+        await api.Apply(bo, shift);
+
+        // FR-20: the school is told about both applicants
+        var schoolNotes = (await api.Send(HttpMethod.Get, "api/notifications", school.Token)).Body!;
+        Assert.Equal(2, schoolNotes["unreadCount"]!.GetValue<long>());
+
+        // FR-19: no messages before the shift is assigned
+        Assert.Equal("SHIFT_NOT_ASSIGNED", (await api.Send(HttpMethod.Post, $"api/shifts/{shift}/messages", school.Token, new { text = "Hej" })).ErrorCode);
+
+        await api.Approve(school, annasApplication);
+        Assert.Contains("Det er et match!", FirstNotification(await api.Send(HttpMethod.Get, "api/notifications", anna.Token)));
+        Assert.Contains("givet til en anden", FirstNotification(await api.Send(HttpMethod.Get, "api/notifications", bo.Token)));
+
+        // FR-19: the school writes and Anna answers. Bo, who was rejected, cannot read the messages (DD4).
+        await api.SendMessage(school, shift, "Klassen bygger vandraketter.");
+        await api.SendMessage(anna, shift, "Fedt, jeg tager sodavand med.");
+        var conversation = (await api.Send(HttpMethod.Get, $"api/shifts/{shift}/messages", anna.Token)).Body!;
+        Assert.Equal(2, conversation["messages"]!.AsArray().Count);
+        Assert.False(conversation["messages"]![0]!["mine"]!.GetValue<bool>());
+        Assert.True(conversation["messages"]![1]!["mine"]!.GetValue<bool>());
+        Assert.Equal("NOT_FOUND", (await api.Send(HttpMethod.Get, $"api/shifts/{shift}/messages", bo.Token)).ErrorCode);
+        var tooLong = await api.Send(HttpMethod.Post, $"api/shifts/{shift}/messages", school.Token, new { text = new string('x', 1001) });
+        Assert.Equal("MESSAGE_TOO_LONG", tooLong.ErrorCode);
+
+        // FR-21: the calendar shows the shift as assigned to Anna with two messages, for both of them
+        var schoolCalendar = (await api.Send(HttpMethod.Get, "api/calendar", school.Token)).Body!.AsArray();
+        Assert.Equal("ASSIGNED", schoolCalendar[0]!["status"]!.GetValue<string>());
+        Assert.Equal("Anna Besked", schoolCalendar[0]!["substitute"]!.GetValue<string>());
+        Assert.Equal(2, schoolCalendar[0]!["messageCount"]!.GetValue<long>());
+        var annasCalendar = (await api.Send(HttpMethod.Get, "api/calendar", anna.Token)).Body!.AsArray();
+        Assert.Equal(shift, annasCalendar[0]!["shiftId"]!.GetValue<long>());
+        Assert.Empty((await api.Send(HttpMethod.Get, "api/calendar", bo.Token)).Body!.AsArray());
+
+        // FR-19: the list of conversations, with the last message and who wrote it
+        var annasConversations = (await api.Send(HttpMethod.Get, "api/conversations", anna.Token)).Body!.AsArray();
+        Assert.Equal("Beskedskolen", annasConversations[0]!["with"]!.GetValue<string>());
+        Assert.Equal("Fedt, jeg tager sodavand med.", annasConversations[0]!["lastMessage"]!.GetValue<string>());
+        Assert.True(annasConversations[0]!["lastMine"]!.GetValue<bool>());
+        Assert.Empty((await api.Send(HttpMethod.Get, "api/conversations", bo.Token)).Body!.AsArray());
+    }
+
+    private static string FirstNotification(ApiResponse response) =>
+        response.Body!["notifications"]![0]!["text"]!.GetValue<string>();
 
     private async Task<bool> Relevant(TestUser employer, long applicationId) =>
         (await api.Send(HttpMethod.Get, $"api/applications/{applicationId}/assessment", employer.Token)).Body!["relevant"]!.GetValue<bool>();

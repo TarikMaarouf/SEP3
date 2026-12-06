@@ -11,6 +11,9 @@ import dk.via.shiftmatch.exceptions.ApiException;
 import dk.via.shiftmatch.exceptions.ErrorCode;
 import dk.via.shiftmatch.matching.Assessment;
 import dk.via.shiftmatch.matching.MatchingClient;
+import dk.via.shiftmatch.entities.Application;
+import dk.via.shiftmatch.entities.ApplicationStatus;
+import dk.via.shiftmatch.repositories.ApplicationRepository;
 import dk.via.shiftmatch.repositories.CompetenceRepository;
 import dk.via.shiftmatch.repositories.ShiftRepository;
 import dk.via.shiftmatch.repositories.UserRepository;
@@ -32,14 +35,17 @@ public class ShiftService {
     private final ShiftRepository shiftRepository;
     private final UserRepository userRepository;
     private final CompetenceRepository competenceRepository;
+    private final ApplicationRepository applicationRepository;
     private final MatchingClient matchingClient;
     private final Clock clock;
 
     public ShiftService(ShiftRepository shiftRepository, UserRepository userRepository,
-                        CompetenceRepository competenceRepository, MatchingClient matchingClient, Clock clock) {
+                        CompetenceRepository competenceRepository, ApplicationRepository applicationRepository,
+                        MatchingClient matchingClient, Clock clock) {
         this.shiftRepository = shiftRepository;
         this.userRepository = userRepository;
         this.competenceRepository = competenceRepository;
+        this.applicationRepository = applicationRepository;
         this.matchingClient = matchingClient;
         this.clock = clock;
     }
@@ -73,10 +79,16 @@ public class ShiftService {
     }
 
     // FR-09, FR-11. With suitableOnly, only shifts where the substitute meets all requirements and is
-    // available for the whole shift are shown (US-3.3 AK1, D1, D2).
+    // available for the whole shift are shown (US-3.3 AK1, D1, D2). Shifts that overlap a shift the substitute
+    // is already assigned are left out too, because applying for them is rejected (US-4.2 AK1, D3).
     @Transactional(readOnly = true)
     public List<ShiftDtos.Shift> getOpenShifts(long substituteId, boolean suitableOnly) {
         List<Shift> open = shiftRepository.findOpen(OffsetDateTime.now(clock));
+        if (suitableOnly) {
+            List<TimeRange> assigned = applicationRepository.findBySubstituteIdAndStatus(substituteId, ApplicationStatus.APPROVED)
+                    .stream().map(Application::getShift).map(Shift::getTimeRange).toList();
+            open = open.stream().filter(s -> assigned.stream().noneMatch(a -> a.overlaps(s.getTimeRange()))).toList();
+        }
         if (suitableOnly && !open.isEmpty()) {
             Set<Long> relevant = matchingClient.assessShifts(substitute(substituteId), open).stream()
                     .filter(Assessment::relevant).map(Assessment::shiftId).collect(Collectors.toSet());

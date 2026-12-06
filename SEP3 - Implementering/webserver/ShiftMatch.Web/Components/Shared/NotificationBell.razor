@@ -1,0 +1,125 @@
+@implements IDisposable
+@inject MessageClient MessageClient
+@inject LoginState LoginState
+@inject NavigationManager Navigation
+
+@* FR-20: the bell in the header on every page. The red number is the unread notifications, which are fetched again
+   every 20 seconds. A match or a new message opens the conversation on the Beskeder page (FR-19); a new applicant opens the
+   applicants, and a rejection opens the substitute's applications. *@
+<div class="bell">
+    <button class="bell-button" data-test="bell" title="Beskeder" @onclick="Toggle">
+        <Icon Name="bell" Size="24"/>
+        @if (notifications?.UnreadCount > 0)
+        {
+            <span class="bell-count" data-test="unread-count">@notifications.UnreadCount</span>
+        }
+    </button>
+
+    @if (open)
+    {
+        <div class="bell-backdrop" @onclick="() => open = false"></div>
+        <div class="bell-menu" data-test="notifications">
+            <div class="bell-menu-header">
+                <strong>Beskeder</strong>
+                @if (notifications?.UnreadCount > 0)
+                {
+                    <button class="link-button" data-test="mark-read" @onclick="MarkRead">Marker alle som læst</button>
+                }
+            </div>
+            <ErrorMessage Text="@error"/>
+            @if (notifications is null || notifications.Notifications.Count == 0)
+            {
+                <p class="bell-empty">Du har ingen beskeder endnu.</p>
+            }
+            @foreach (var n in notifications?.Notifications ?? [])
+            {
+                <button class="notification @(n.Read ? "" : "unread")" data-test="notification" @onclick="() => Open(n)">
+                    <span class="notification-icon @n.Type.ToLowerInvariant()"><Icon Name="@IconFor(n.Type)" Size="16"/></span>
+                    <span class="notification-text">@n.Text</span>
+                    <span class="notification-time">@Format.Ago(n.CreatedAt, DateTimeOffset.Now)</span>
+                </button>
+            }
+        </div>
+    }
+</div>
+
+
+@code {
+    private NotificationsResponse? notifications;
+    private bool open;
+    private string? error;
+    private Timer? timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+        timer = new Timer(_ => InvokeAsync(async () =>
+        {
+            await Load();
+            StateHasChanged();
+        }), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            notifications = await MessageClient.GetNotificationsAsync();
+            error = null;
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+    }
+
+    private async Task Toggle()
+    {
+        open = !open;
+        if (open)
+        {
+            await Load();
+        }
+    }
+
+    private async Task MarkRead()
+    {
+        try
+        {
+            await MessageClient.MarkNotificationsReadAsync();
+            await Load();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+    }
+
+    private void Open(Notification n)
+    {
+        open = false;
+        switch (n.Type)
+        {
+            case "APPROVED" or "MESSAGE":
+                // the conversation is opened on the Beskeder page
+                Navigation.NavigateTo($"{(LoginState.IsEmployer ? "/employer" : "/substitute")}/messages?shift={n.ShiftId}");
+                break;
+            case "APPLIED":
+                Navigation.NavigateTo($"/employer/shifts/{n.ShiftId}/applicants");
+                break;
+            default:
+                Navigation.NavigateTo("/substitute/applications");
+                break;
+        }
+    }
+
+    public static string IconFor(string type) => type switch
+    {
+        "APPROVED" => "heart",
+        "MESSAGE" => "message",
+        "REJECTED" => "x-circle",
+        _ => "user",
+    };
+
+    public void Dispose() => timer?.Dispose();
+}

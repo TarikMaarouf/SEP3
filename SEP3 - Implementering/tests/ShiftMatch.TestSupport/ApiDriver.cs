@@ -75,6 +75,9 @@ public class ApiDriver
     public async Task Approve(TestUser employer, long applicationId) =>
         Expect(await Send(HttpMethod.Post, $"api/applications/{applicationId}/approval", employer.Token), HttpStatusCode.OK);
 
+    public async Task SendMessage(TestUser user, long shiftId, string text) =>
+        Expect(await Send(HttpMethod.Post, $"api/shifts/{shiftId}/messages", user.Token, new { text }), HttpStatusCode.Created);
+
     public async Task<ApiResponse> Send(HttpMethod method, string path, string? token, object? body = null)
     {
         var request = new HttpRequestMessage(method, path);

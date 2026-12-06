@@ -3,10 +3,12 @@
 <DashboardShell Role="EMPLOYER" Menu="menu">@Body</DashboardShell>
 
 @code {
-    private readonly (string Href, string Text)[] menu =
+    private readonly (string Href, string Text, string Icon)[] menu =
     [
-        ("/employer/dashboard", "Dashboard"),
-        ("/employer/shifts", "Mine vagter"),
-        ("/employer/create-shift", "Opret vagt"),
+        ("/employer/dashboard", "Dashboard", "home"),
+        ("/employer/match", "Match", "heart"),
+        ("/employer/shifts", "Mine vagter", "calendar"),
+        ("/employer/create-shift", "Opret vagt", "plus-square"),
+        ("/employer/messages", "Beskeder", "message"),
     ];
 }

@@ -1,0 +1,76 @@
+@using System.Globalization
+
+@* A bar per day for the coming 7 days, stacked in two series (e.g. covered and not covered).
+   The total is written above each bar, and hovering shows the numbers for the day. *@
+<div class="bars" data-test="week-bars">
+    <div class="bars-legend">
+        <span><i style="background: @ColorA"></i>@LabelA</span>
+        <span><i style="background: @ColorB"></i>@LabelB</span>
+    </div>
+    <div class="bars-plot">
+        <div class="bars-axis">
+            @for (var t = top; t >= 0; t -= step)
+            {
+                <span style="bottom: @Pct(t)">@t</span>
+            }
+        </div>
+        <div class="bars-area">
+            <div class="bars-gridbox">
+                @for (var t = top; t >= 0; t -= step)
+                {
+                    <div class="bars-grid" style="bottom: @Pct(t)"></div>
+                }
+            </div>
+            @foreach (var d in Days)
+            {
+                var total = d.A + d.B;
+                <div class="bars-day" data-test="bar-day" title="@Tooltip(d)">
+                    <div class="bars-col">
+                        <div class="bars-stack" style="height: @Pct(total)">
+                            @if (total > 0)
+                            {
+                                <span class="bars-total">@total</span>
+                            }
+                            @if (d.B > 0)
+                            {
+                                <div class="bars-seg top" style="flex: @d.B; background: @ColorB"></div>
+                            }
+                            @if (d.A > 0)
+                            {
+                                <div class="bars-seg @(d.B == 0 ? "top" : "")" style="flex: @d.A; background: @ColorA"></div>
+                            }
+                        </div>
+                    </div>
+                    <div class="bars-label">@Day(d.Date)<br/><b>@d.Date.Day</b></div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    public record BarDay(DateTime Date, int A, int B);
+
+    [Parameter, EditorRequired] public List<BarDay> Days { get; set; } = [];
+    [Parameter] public string LabelA { get; set; } = "";
+    [Parameter] public string LabelB { get; set; } = "";
+    [Parameter] public string ColorA { get; set; } = "#1f6feb";
+    [Parameter] public string ColorB { get; set; } = "#e8890c";
+
+    private static readonly CultureInfo Danish = CultureInfo.GetCultureInfo("da-DK");
+    private int top = 4, step = 1;
+
+    protected override void OnParametersSet()
+    {
+        var max = Days.Select(d => d.A + d.B).DefaultIfEmpty(0).Max();
+        step = Math.Max(1, (int)Math.Ceiling(max / 4.0));
+        top = Math.Max(4, step * 4);
+        if (step * 4 < top) step = top / 4;
+    }
+
+    private string Pct(int value) => (value * 100.0 / top).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+
+    private static string Day(DateTime d) => Format.DayName(d);
+
+    private string Tooltip(BarDay d) => $"{d.Date.ToString("dddd d. MMMM", Danish)}: {d.A} {LabelA.ToLowerInvariant()}, {d.B} {LabelB.ToLowerInvariant()}";
+}

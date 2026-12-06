@@ -4,6 +4,7 @@ import dk.via.shiftmatch.dto.ApplicationDtos;
 import dk.via.shiftmatch.dto.DtoMapper;
 import dk.via.shiftmatch.entities.Application;
 import dk.via.shiftmatch.entities.ApplicationStatus;
+import dk.via.shiftmatch.entities.NotificationType;
 import dk.via.shiftmatch.entities.Shift;
 import dk.via.shiftmatch.entities.Substitute;
 import dk.via.shiftmatch.exceptions.ApiException;
@@ -32,14 +33,17 @@ public class ApplicationService {
     private final ShiftRepository shiftRepository;
     private final UserRepository userRepository;
     private final MatchingClient matchingClient;
+    private final NotificationService notificationService;
     private final Clock clock;
 
     public ApplicationService(ApplicationRepository applicationRepository, ShiftRepository shiftRepository,
-                              UserRepository userRepository, MatchingClient matchingClient, Clock clock) {
+                              UserRepository userRepository, MatchingClient matchingClient,
+                              NotificationService notificationService, Clock clock) {
         this.applicationRepository = applicationRepository;
         this.shiftRepository = shiftRepository;
         this.userRepository = userRepository;
         this.matchingClient = matchingClient;
+        this.notificationService = notificationService;
         this.clock = clock;
     }
 
@@ -57,6 +61,8 @@ public class ApplicationService {
         requireNoOverlap(substituteId, shift);                                                 // step 4
         try {
             Application application = applicationRepository.saveAndFlush(new Application(substitute, shift)); // step 5
+            notificationService.notify(shift.getEmployer(), shift, NotificationType.APPLIED,
+                    substitute.getName() + " har ansøgt om vagten " + shift.getDescription() + ".");     // FR-20
             return DtoMapper.application(application);
         } catch (DataIntegrityViolationException e) {
             throw alreadyApplied(); // the unique key on substitute and shift decides (FR-12)
@@ -119,11 +125,20 @@ public class ApplicationService {
             throw shiftNotOpen();
         }
         requireNoOverlap(application.getSubstitute().getId(), shift);                     // step 7
+        List<Application> others = shift.getApplications().stream()
+                .filter(a -> a != application && a.isPending()).toList();
         int rejected = shift.assign(application);                                          // step 8
         try {
             shiftRepository.saveAndFlush(shift);
         } catch (DataIntegrityViolationException e) {
             throw shiftNotOpen(); // at most one approved application per shift (unique index, NFR-05)
+        }
+        // FR-20: the chosen substitute and the rejected applicants are told
+        notificationService.notify(application.getSubstitute(), shift, NotificationType.APPROVED, "Du har fået vagten " + shift.getDescription()
+                + " hos " + shift.getEmployer().getName() + ". Det er et match!");
+        for (Application other : others) {
+            notificationService.notify(other.getSubstitute(), shift, NotificationType.REJECTED, "Din ansøgning til " + shift.getDescription()
+                    + " hos " + shift.getEmployer().getName() + " blev afvist, fordi vagten er givet til en anden.");
         }
         return new ApplicationDtos.Assignment(shift.getId(), shift.getStatus().name(), application.getStatus().name(), rejected);
     }
@@ -136,6 +151,9 @@ public class ApplicationService {
             throw notPending();
         }
         application.reject();
+        Shift shift = application.getShift();
+        notificationService.notify(application.getSubstitute(), shift, NotificationType.REJECTED, "Din ansøgning til " + shift.getDescription()
+                + " hos " + shift.getEmployer().getName() + " blev afvist.");
         return DtoMapper.application(application);
     }
 

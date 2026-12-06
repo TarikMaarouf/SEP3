@@ -1,14 +1,21 @@
 @inject LoginState LoginState
 
-@* The page header from the design with the title on the left and the user on the right *@
+@* The page header from the design: the title on the left, and the notifications (FR-20) and the user on the right *@
 <div class="dashboard-header">
     <div>
         <h1>@Title</h1>
         <p>@Subtitle</p>
     </div>
 
-    <div class="user-box" data-test="user">
-        @LoginState.User?.Name · @(LoginState.IsEmployer ? "Arbejdsgiver" : "Vikar")
+    <div class="header-actions">
+        <NotificationBell/>
+        <div class="user-box" data-test="user">
+            <span class="avatar">@Format.Initials(LoginState.User?.Name ?? "?")</span>
+            <span class="user-text">
+                <strong data-test="user-name">@LoginState.User?.Name</strong>
+                <small data-test="user-role">@(LoginState.IsEmployer ? "Arbejdsgiver" : "Vikar")</small>
+            </span>
+        </div>
     </div>
 </div>
 

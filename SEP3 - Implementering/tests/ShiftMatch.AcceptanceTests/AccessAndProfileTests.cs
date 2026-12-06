@@ -31,7 +31,8 @@ public class AccessAndProfileTests : AcceptanceTest
 
         // Then the account is created with the role, and I get the substitute pages
         await Page.WaitForURLAsync("**/substitute/dashboard");
-        await ExpectText(Test("user"), "Nanna Ny · Vikar");
+        await ExpectText(Test("user-name"), "Nanna Ny");
+        await ExpectText(Test("user-role"), "Vikar");
     }
 
     [Fact]

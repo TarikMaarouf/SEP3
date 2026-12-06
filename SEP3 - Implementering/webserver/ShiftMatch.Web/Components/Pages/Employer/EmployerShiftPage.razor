@@ -1,0 +1,125 @@
+@page "/employer/shifts/{Id:long}"
+@layout EmployerLayout
+@inject ShiftClient ShiftClient
+@inject MessageClient MessageClient
+@inject IJSRuntime JS
+
+@* One of the school's own shifts (UC-5): the details, and who covers it. When the shift is assigned, the messages
+   with the substitute are shown on the page (FR-19). When it is open, the school can go to the applicants (UC-9). *@
+<PageTitle>@(shift?.Description ?? "Vagt") - ShiftMatch</PageTitle>
+
+<button class="back-link link-button" @onclick="Back">← Tilbage</button>
+<ErrorMessage Text="@error"/>
+
+@if (shift is null)
+{
+    @if (error is null)
+    {
+        <p class="loading">Henter vagten …</p>
+    }
+}
+else
+{
+    <div class="shift-page @(shift.Status == "ASSIGNED" ? "with-chat" : "")">
+        <div class="details-card" data-test="shift-details">
+            <div class="details-header">
+                <div>
+                    <h1>@shift.Description</h1>
+                    <span class="pill @(shift.Status == "ASSIGNED" ? "green" : "amber")" data-test="shift-status">
+                        @(shift.Status == "ASSIGNED" ? "Dækket" : "Ledig – ikke dækket endnu")
+                    </span>
+                </div>
+            </div>
+
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span>Dato</span>
+                    <strong>@Format.ShortDay(shift.Start) @Format.DateWithYear(shift.Start)</strong>
+                </div>
+                <div class="detail-item">
+                    <span>Tidspunkt</span>
+                    <strong>@Format.Time(shift.Start, shift.End)</strong>
+                </div>
+                <div class="detail-item">
+                    <span>@(shift.Status == "ASSIGNED" ? "Vikar" : "Ansøgere")</span>
+                    <strong data-test="shift-covered-by">
+                        @(shift.Status == "ASSIGNED" ? substitute ?? "–" : $"{shift.ApplicationCount}")
+                    </strong>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h2>Arbejdsopgave</h2>
+                <p>@shift.Description</p>
+            </div>
+
+            <div class="detail-section">
+                <h2>Kompetencekrav</h2>
+                @if (shift.RequiredCompetences.Count == 0)
+                {
+                    <p>Vagten har ingen kompetencekrav.</p>
+                }
+                else
+                {
+                    <div class="competences">
+                        @foreach (var c in shift.RequiredCompetences)
+                        {
+                            <span>@c</span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="card-actions start">
+                @if (shift.Status == "OPEN")
+                {
+                    <a class="primary-button" href="/employer/shifts/@shift.Id/applicants" data-test="see-applicants">Se ansøgere</a>
+                    <a class="secondary-button" href="/employer/match">Find vikarer på Match</a>
+                }
+                else
+                {
+                    <a class="secondary-button" href="/employer/shifts/@shift.Id/applicants">Se alle ansøgere</a>
+                }
+            </div>
+        </div>
+
+        @if (shift.Status == "ASSIGNED")
+        {
+            <div class="shift-chat">
+                <MessagePanel ShiftId="shift.Id" Role="EMPLOYER" Inline="true"/>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    private OwnShift? shift;
+    private string? substitute;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            shift = (await ShiftClient.GetOwnShiftsAsync()).FirstOrDefault(s => s.Id == Id);
+            if (shift is null)
+            {
+                error = "Vagten findes ikke."; // another school's shift is treated as if it does not exist (DD4)
+                return;
+            }
+            if (shift.Status == "ASSIGNED")
+            {
+                // the calendar has the name of the substitute who covers the shift (FR-21)
+                substitute = (await MessageClient.GetCalendarAsync()).FirstOrDefault(e => e.ShiftId == Id)?.Substitute;
+            }
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+    }
+
+    private async Task Back() => await JS.InvokeVoidAsync("history.back");
+}

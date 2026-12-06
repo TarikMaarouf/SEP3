@@ -64,3 +64,25 @@ CREATE TABLE application (
 CREATE INDEX application_shift ON application (shift_id);
 -- At most one approved application per shift (NFR-05)
 CREATE UNIQUE INDEX application_one_approved ON application (shift_id) WHERE status = 'APPROVED';
+
+-- Messages between the school and the substitute about an assigned shift (FR-19)
+CREATE TABLE message (
+    id        BIGSERIAL   PRIMARY KEY,
+    shift_id  BIGINT      NOT NULL REFERENCES shift (id) ON DELETE CASCADE,
+    sender_id BIGINT      NOT NULL REFERENCES app_user (id),
+    text      TEXT        NOT NULL CHECK (length(text) <= 1000),
+    sent_at   TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX message_shift ON message (shift_id, sent_at);
+
+-- Notifications shown on the dashboard: new applicant, approved, rejected and new message (FR-20)
+CREATE TABLE notification (
+    id           BIGSERIAL   PRIMARY KEY,
+    recipient_id BIGINT      NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    shift_id     BIGINT      NOT NULL REFERENCES shift (id) ON DELETE CASCADE,
+    type         VARCHAR(10) NOT NULL CHECK (type IN ('APPLIED', 'APPROVED', 'REJECTED', 'MESSAGE')),
+    text         TEXT        NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL,
+    is_read      BOOLEAN     NOT NULL DEFAULT FALSE
+);
+CREATE INDEX notification_recipient ON notification (recipient_id, created_at DESC);

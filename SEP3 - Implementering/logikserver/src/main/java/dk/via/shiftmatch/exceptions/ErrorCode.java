@@ -17,6 +17,8 @@ public enum ErrorCode {
     ALREADY_APPLIED(HttpStatus.CONFLICT),
     OVERLAP(HttpStatus.CONFLICT),
     APPLICATION_NOT_PENDING(HttpStatus.CONFLICT),
+    SHIFT_NOT_ASSIGNED(HttpStatus.CONFLICT),
+    MESSAGE_TOO_LONG(HttpStatus.BAD_REQUEST),
     MATCHING_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE);
 
     private final HttpStatus status;

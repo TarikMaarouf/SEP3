@@ -1,0 +1,89 @@
+@inject MessageClient MessageClient
+
+@* FR-21: the week calendar on the dashboard. A click on an assigned shift opens the messages (FR-19). *@
+<section class="panel" id="kalender">
+    <div class="panel-header">
+        <h2><Icon Name="calendar"/> Vagtkalender</h2>
+        <span class="section-hint">Klik på en tildelt vagt for at skrive med @(Role == "EMPLOYER" ? "vikaren" : "skolen")</span>
+    </div>
+
+    <ErrorMessage Text="@error"/>
+    @if (calendar is null)
+    {
+        <p class="loading">Henter …</p>
+    }
+    else
+    {
+        <WeekCalendar Entries="calendar" Role="@Role" OnSelect="Select"/>
+    }
+</section>
+
+@if (info is not null)
+{
+    <div class="calendar-info" data-test="calendar-info">
+        <span>@info</span>
+        @if (infoLink is not null)
+        {
+            <a href="@infoLink">@(Role == "EMPLOYER" ? "Se ansøgere" : "Se mine ansøgninger")</a>
+        }
+        <button class="message-close" @onclick="() => info = null">✕</button>
+    </div>
+}
+
+@if (openShift is { } shiftId)
+{
+    <MessagePanel ShiftId="shiftId" Role="@Role" OnClose="Close" OnChanged="Load"/>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Role { get; set; } = "";
+
+    private List<CalendarEntry>? calendar;
+    private long? openShift;
+    private string? info;
+    private string? infoLink;
+    private string? error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        try
+        {
+            calendar = await MessageClient.GetCalendarAsync();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            calendar ??= [];
+        }
+    }
+
+    private void Select(CalendarEntry entry)
+    {
+        info = null;
+        infoLink = null;
+        openShift = null;
+        switch (entry.Status)
+        {
+            case "ASSIGNED":
+                openShift = entry.ShiftId;
+                break;
+            case "OPEN":
+                // an open shift has no substitute to write to yet
+                info = $"{entry.Description} er ikke dækket endnu og har {entry.ApplicationCount} ansøgere. Beskeder kan skrives, når vagten er tildelt.";
+                infoLink = $"/employer/shifts/{entry.ShiftId}/applicants";
+                break;
+            default:
+                info = $"Du venter på svar fra {entry.Employer} om {entry.Description}. Beskeder kan skrives, når vagten er tildelt dig.";
+                infoLink = "/substitute/applications";
+                break;
+        }
+    }
+
+    private async Task Close()
+    {
+        openShift = null;
+        await Load();
+    }
+}

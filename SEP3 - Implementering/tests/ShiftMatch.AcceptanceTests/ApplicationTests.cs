@@ -27,10 +27,11 @@ public class ApplicationTests : AcceptanceTest
         await Test("apply").ClickAsync();
         await ExpectText(Test("applied"), "afventer");
 
-        // AK2: applying again is rejected
+        // AK2: the shift shows the application, so the substitute cannot apply again
+        // (the logic server also rejects a second application with ALREADY_APPLIED, see SystemTests)
         await Page.ReloadAsync();
-        await Test("apply").ClickAsync();
-        await ExpectText(Test("error"), "allerede ansøgt");
+        await ExpectText(Test("my-status"), "afventer");
+        await Expect(Test("apply")).ToHaveCountAsync(0);
 
         // AK3: a shift that is no longer open is rejected
         await Api.Approve(employer, await Api.Apply(other, taken));

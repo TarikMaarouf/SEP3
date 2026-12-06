@@ -143,4 +143,18 @@ public class ShiftTests : AcceptanceTest
         await Test("suitable-only").UncheckAsync();
         await Expect(Test("shift").Filter(new() { HasText = tag })).ToHaveCountAsync(3);
     }
+
+    [Fact]
+    public async Task US_3_1_AK3_a_message_is_shown_when_the_overview_has_no_shifts()
+    {
+        // The shared database always has open shifts, so the empty overview is shown with the suitable view
+        // for a new substitute without competences and availability. It is the same empty state on the page.
+        var substitute = await Api.NewUser("SUBSTITUTE", "Tom oversigt");
+        await LogIn(substitute);
+        await Menu("Ledige vagter");
+        await Expect(Test("shift").First).ToBeVisibleAsync(); // the full list has loaded
+        await Test("suitable-only").CheckAsync();
+        await ExpectText(Test("empty"), "Der er ingen ledige vagter, der passer til dig lige nu.");
+        await Expect(Test("shift")).ToHaveCountAsync(0);
+    }
 }

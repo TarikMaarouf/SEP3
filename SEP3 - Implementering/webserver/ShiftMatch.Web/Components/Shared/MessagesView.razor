@@ -1,0 +1,124 @@
+@implements IDisposable
+@inject MessageClient MessageClient
+@inject UnreadMessages UnreadMessages
+@inject NavigationManager Navigation
+
+@* FR-19: all the user's conversations. There is one per assigned shift, with the school or the substitute.
+   The list is on the left and the chosen conversation on the right. The list is fetched again every 20 seconds. *@
+<ErrorMessage Text="@error"/>
+
+@if (conversations is null)
+{
+    <p class="loading">Henter …</p>
+}
+else if (conversations.Count == 0)
+{
+    <section class="panel inbox-empty" data-test="no-conversations">
+        <Icon Name="message" Size="40"/>
+        <h2>Ingen samtaler endnu</h2>
+        <p>
+            @(Role == "EMPLOYER"
+                ? "Når du har tildelt en vagt til en vikar, kan I skrive sammen om vagten her."
+                : "Når en skole har givet dig en vagt, kan I skrive sammen om vagten her.")
+        </p>
+        <a class="primary-button" href="@(Role == "EMPLOYER" ? "/employer/match" : "/substitute/match")">Gå til Match</a>
+    </section>
+}
+else
+{
+    <div class="inbox">
+        <section class="panel inbox-list" data-test="conversations">
+            @foreach (var c in conversations)
+            {
+                <button class="conversation @(c.ShiftId == selected ? "selected" : "") @(c.UnreadCount > 0 ? "unread" : "")"
+                        data-test="conversation" @onclick="() => Select(c.ShiftId)">
+                    <span class="avatar large @(Role == "EMPLOYER" ? "" : "school")">@Format.Initials(c.With)</span>
+                    <span class="conversation-body">
+                        <span class="conversation-top">
+                            <strong>@c.With</strong>
+                            <small>@(c.LastSentAt is { } sent ? Format.Ago(sent, DateTimeOffset.Now) : "")</small>
+                        </span>
+                        <span class="conversation-shift">@c.Description · @Format.ShortDay(c.Start) @Format.ShortDate(c.Start)</span>
+                        <span class="conversation-last" data-test="conversation-last">
+                            @if (c.LastMessage is null)
+                            {
+                                <i>Ingen beskeder endnu</i>
+                            }
+                            else
+                            {
+                                @(c.LastMine ? "Dig: " : "")@c.LastMessage
+                            }
+                        </span>
+                    </span>
+                    @if (c.UnreadCount > 0)
+                    {
+                        <span class="menu-badge" data-test="conversation-unread">@c.UnreadCount</span>
+                    }
+                </button>
+            }
+        </section>
+
+        <section class="inbox-chat">
+            @if (selected is { } shiftId)
+            {
+                <MessagePanel ShiftId="shiftId" Role="@Role" Inline="true" OnChanged="Load" OnRead="Load"/>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Role { get; set; } = "";
+    // the conversation to open, e.g. from a notification: ?shift=12
+    [SupplyParameterFromQuery(Name = "shift")] public long? Shift { get; set; }
+
+    private List<ConversationSummary>? conversations;
+    private long? selected;
+    private string? error;
+    private Timer? timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+        timer = new Timer(_ => InvokeAsync(async () =>
+        {
+            await Load();
+            StateHasChanged();
+        }), null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Shift is { } shift && shift != selected)
+        {
+            await Select(shift);
+        }
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            conversations = await MessageClient.GetConversationsAsync();
+            error = null;
+            UnreadMessages.Set(conversations.Sum(c => c.UnreadCount));
+            // the newest conversation is opened if none is chosen
+            selected ??= conversations.FirstOrDefault()?.ShiftId;
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            conversations ??= [];
+        }
+    }
+
+    // Opening a conversation reads its messages. The panel then calls OnRead, so the list and the number
+    // in the menu are fetched again.
+    private Task Select(long shiftId)
+    {
+        selected = shiftId;
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => timer?.Dispose();
+}

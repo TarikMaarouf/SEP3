@@ -2,11 +2,12 @@
 @layout SubstituteLayout
 @inject ShiftClient ShiftClient
 @inject ApplicationClient ApplicationClient
+@inject IJSRuntime JS
 
 @* UC-6 steps 3–4 and UC-7 Apply for shift (FR-10, FR-12, FR-13) *@
 <PageTitle>Vagtdetaljer - ShiftMatch</PageTitle>
 
-<a class="back-link" href="/substitute/open-shifts">← Tilbage til ledige vagter</a>
+<button class="back-link link-button" @onclick="Back">← Tilbage</button>
 
 <ErrorMessage Text="@error"/>
 
@@ -20,12 +21,23 @@
 
 @if (shift is not null)
 {
+    <div class="shift-page @(mine?.Status == "APPROVED" ? "with-chat" : "")">
     <div class="details-card">
 
         <div class="details-header">
             <div>
                 <h1>@shift.Description</h1>
-                <span class="status @Format.StatusClass(shift.Status)">@Format.Status(shift.Status)</span>
+                @if (mine is not null)
+                {
+                    @* the substitute's own application for the shift (US-4.3) *@
+                    <span class="pill @Format.StatusClass(mine.Status)" data-test="my-status">
+                        @(mine.Status == "APPROVED" ? "Tildelt dig" : $"Din ansøgning: {Format.Status(mine.Status).ToLower()}")
+                    </span>
+                }
+                else
+                {
+                    <span class="status @Format.StatusClass(shift.Status)">@Format.Status(shift.Status)</span>
+                }
             </div>
         </div>
 
@@ -78,10 +90,21 @@
             }
         </div>
 
-        <button class="apply-button" data-test="apply" @onclick="Apply" disabled="@(busy || applied is not null)">
-            Ansøg om vagt
-        </button>
+        @if (mine is null)
+        {
+            <button class="apply-button" data-test="apply" @onclick="Apply" disabled="@(busy || applied is not null)">
+                Ansøg om vagt
+            </button>
+        }
 
+    </div>
+
+    @if (mine?.Status == "APPROVED")
+    {
+        <div class="shift-chat">
+            <MessagePanel ShiftId="shift.Id" Role="SUBSTITUTE" Inline="true"/>
+        </div>
+    }
     </div>
 }
 else if (error is null)
@@ -93,6 +116,7 @@ else if (error is null)
     [Parameter] public long Id { get; set; }
 
     private ShiftDetails? shift;
+    private Application? mine;
     private Application? applied;
     private bool busy;
     private string? error;
@@ -102,12 +126,15 @@ else if (error is null)
         try
         {
             shift = await ShiftClient.GetShiftDetailsAsync(Id);
+            mine = (await ApplicationClient.GetOwnApplicationsAsync()).Applications.FirstOrDefault(a => a.Shift.Id == Id);
         }
         catch (ApiException e)
         {
             error = e.Message;
         }
     }
+
+    private async Task Back() => await JS.InvokeVoidAsync("history.back");
 
     // US-4.1 and US-4.2: the logic server checks that the shift is open, that the substitute has not applied
     // already and that the shift does not overlap an assigned shift. Each case gives its own message.

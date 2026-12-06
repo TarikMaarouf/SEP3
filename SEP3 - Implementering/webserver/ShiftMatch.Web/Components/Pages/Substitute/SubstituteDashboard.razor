@@ -2,100 +2,210 @@
 @layout SubstituteLayout
 @inject ShiftClient ShiftClient
 @inject ApplicationClient ApplicationClient
+@inject ProfileClient ProfileClient
+@inject LoginState LoginState
 
 <PageTitle>Dashboard - ShiftMatch</PageTitle>
 
-<PageHeader Title="Dashboard" Subtitle="Velkommen tilbage"/>
+<PageHeader Title="@($"{Format.Greeting(DateTime.Now)}, {FirstName}")" Subtitle="Vikar · dine vagter og ansøgninger"/>
 <ErrorMessage Text="@error"/>
 
-@if (own is null || openCount is null)
+@if (own is null || openShifts is null || profile is null)
 {
     <p class="loading">Henter …</p>
 }
 else
 {
-    <div class="overview">
-        <div class="overview-card">
-            <span>Ledige vagter</span>
-            <strong data-test="open-count">@openCount</strong>
-            <p>Vagter du kan ansøge om</p>
-        </div>
+    var now = DateTimeOffset.Now;
+    var weekEnd = now.Date.AddDays(7);
+    var pendingApps = own.Applications.Where(a => a.Status == "PENDING").ToList();
 
-        <div class="overview-card">
-            <span>Afventende ansøgninger</span>
-            <strong data-test="pending-count">@own.Applications.Count(a => a.Status == "PENDING")</strong>
-            <p>Venter på arbejdsgiver</p>
-        </div>
-
-        <div class="overview-card">
-            <span>Kommende vagter</span>
-            <strong data-test="upcoming-count">@own.UpcomingShifts.Count</strong>
-            <p>Vagter du er tildelt</p>
-        </div>
+    <div class="stats">
+        <a class="stat" href="/substitute/match">
+            <span class="stat-icon"><Icon Name="heart" Size="26"/></span>
+            <span class="stat-body">
+                <span class="stat-label">Passer til dig</span>
+                <strong data-test="open-count">@(suitable?.Count.ToString() ?? "–")</strong>
+                <small>af @openShifts.Count ledige vagter</small>
+            </span>
+            <Icon Name="chevron-right" Class="stat-chevron"/>
+        </a>
+        <a class="stat" href="/substitute/applications">
+            <span class="stat-icon"><Icon Name="file" Size="26"/></span>
+            <span class="stat-body">
+                <span class="stat-label">Afventende ansøgninger</span>
+                <strong data-test="pending-count">@pendingApps.Count</strong>
+                <small>Venter på svar fra skolen</small>
+            </span>
+            <Icon Name="chevron-right" Class="stat-chevron"/>
+        </a>
+        <a class="stat" href="/substitute/upcoming-shifts">
+            <span class="stat-icon green"><Icon Name="check-circle" Size="26"/></span>
+            <span class="stat-body">
+                <span class="stat-label">Kommende vagter</span>
+                <strong data-test="upcoming-count">@own.UpcomingShifts.Count</strong>
+                <small>@own.UpcomingShifts.Count(s => s.Start < weekEnd) i de næste 7 dage</small>
+            </span>
+            <Icon Name="chevron-right" Class="stat-chevron"/>
+        </a>
+        <a class="stat" href="/substitute/profile">
+            <span class="stat-icon"><Icon Name="award" Size="26"/></span>
+            <span class="stat-body">
+                <span class="stat-label">Mine kompetencer</span>
+                <strong data-test="competence-count">@profile.Competences.Count</strong>
+                <small>@profile.Availability.Count(a => a.End > now) perioder med tilgængelighed</small>
+            </span>
+            <Icon Name="chevron-right" Class="stat-chevron"/>
+        </a>
     </div>
 
-    <section class="dashboard-section">
-        <div class="section-header">
-            <h2>Mine ansøgninger</h2>
-            <a href="/substitute/applications">Se alle</a>
-        </div>
-
-        @if (own.Applications.Count == 0)
-        {
-            <p class="loading">Du har ikke ansøgt om nogen vagter endnu.</p>
-        }
-        @foreach (var a in own.Applications.Take(5))
-        {
-            <div class="shift-row">
-                <div>
-                    <strong>@a.Shift.Description</strong>
-                    <p>@Format.DateAndTime(a.Shift.Start, a.Shift.End) · @a.Shift.Employer</p>
-                </div>
-                <span class="status @Format.StatusClass(a.Status)">@Format.Status(a.Status)</span>
+    <div class="dash-row two">
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="calendar"/> Kommende vagter</h2>
+                <a href="/substitute/upcoming-shifts">Se alle <Icon Name="arrow-right" Size="16"/></a>
             </div>
-        }
-    </section>
+            @if (own.UpcomingShifts.Count == 0)
+            {
+                <p class="loading">Du har ingen kommende vagter. Find en under Match.</p>
+            }
+            @foreach (var s in own.UpcomingShifts.Take(4))
+            {
+                <a class="shift-item" href="/substitute/shifts/@s.Id" data-test="upcoming-shift">
+                    <span class="date-badge"><small>@Format.ShortDay(s.Start)</small><b>@Format.ShortDate(s.Start)</b></span>
+                    <span class="shift-item-body">
+                        <strong>@s.Description</strong>
+                        <span class="shift-item-meta"><Icon Name="clock" Size="15"/> @Format.Time(s.Start, s.End)
+                            <span><Icon Name="home" Size="15"/> @s.Employer</span>
+                        </span>
+                    </span>
+                    <span class="pill green"><Icon Name="check" Size="14"/> Tildelt</span>
+                </a>
+            }
+        </section>
 
-    <section class="dashboard-section">
-        <div class="section-header">
-            <h2>Kommende vagter</h2>
-            <a href="/substitute/upcoming-shifts">Se alle</a>
-        </div>
-
-        @if (own.UpcomingShifts.Count == 0)
-        {
-            <p class="loading">Du har ingen kommende vagter.</p>
-        }
-        @foreach (var s in own.UpcomingShifts.Take(5))
-        {
-            <div class="shift-row">
-                <div>
-                    <strong>@s.Description</strong>
-                    <p>@Format.DateAndTime(s.Start, s.End) · @s.Employer</p>
-                </div>
-                <span class="status approved">Tildelt</span>
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="file"/> Mine ansøgninger</h2>
+                <a href="/substitute/applications">Se alle <Icon Name="arrow-right" Size="16"/></a>
             </div>
-        }
-    </section>
+            @if (own.Applications.Count == 0)
+            {
+                <p class="loading">Du har ikke ansøgt om nogen vagter endnu.</p>
+            }
+            @foreach (var a in own.Applications.Where(a => a.Shift.End > now).OrderBy(a => a.Status != "PENDING").ThenBy(a => a.Shift.Start).Take(4))
+            {
+                <a class="person-item" href="/substitute/shifts/@a.Shift.Id" data-test="application">
+                    <span class="avatar large school">@Format.Initials(a.Shift.Employer)</span>
+                    <span class="person-body">
+                        <strong>@a.Shift.Description</strong>
+                        <small>@a.Shift.Employer · @Format.DateAndTime(a.Shift.Start, a.Shift.End)</small>
+                    </span>
+                    <span class="pill @Format.StatusClass(a.Status)">@Format.Status(a.Status)</span>
+                    <Icon Name="chevron-right" Class="row-chevron"/>
+                </a>
+            }
+        </section>
+    </div>
+
+    <div class="dash-row three">
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="calendar"/> Mine vagter <span class="muted">(kommende 7 dage)</span></h2>
+            </div>
+            <WeekBars Days="@Bars()" LabelA="Tildelt" LabelB="Afventer svar"/>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="award"/> Efterspurgte kompetencer</h2>
+            </div>
+            @{ var demand = Demand(); var most = demand.Select(d => d.Count).DefaultIfEmpty(1).Max(); }
+            @if (demand.Count == 0)
+            {
+                <p class="loading">De ledige vagter har ingen kompetencekrav lige nu.</p>
+            }
+            @foreach (var (competence, count, has) in demand)
+            {
+                <div class="need" data-test="need" title="@count ledige vagter kræver @competence">
+                    <span class="need-name">@competence</span>
+                    <span class="need-track"><span style="width: @(count * 100 / most)%"></span></span>
+                    <span class="need-count">@count
+                        @if (has)
+                        {
+                            <Icon Name="check-circle" Size="16" Class="ok"/>
+                        }
+                    </span>
+                </div>
+            }
+            <p class="panel-note">Antal ledige vagter, der kræver kompetencen. <Icon Name="check-circle" Size="14" Class="ok"/> = du har den</p>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="zap"/> Hurtige handlinger</h2>
+            </div>
+            <div class="actions">
+                <a class="action primary" href="/substitute/match"><Icon Name="heart"/> Find vagter, der passer</a>
+                <a class="action" href="/substitute/profile"><Icon Name="user"/> Opdater profil</a>
+                <a class="action" href="/substitute/dashboard#kalender"><Icon Name="calendar"/> Se vagtkalender</a>
+            </div>
+        </section>
+    </div>
+
+    <CalendarSection Role="SUBSTITUTE"/>
 }
 
 @code {
     private OwnApplications? own;
-    private int? openCount;
+    private List<Shift>? openShifts;
+    private List<Shift>? suitable;
+    private Profile? profile;
     private string? error;
+
+    private string FirstName => LoginState.User?.Name.Split(' ')[0] ?? "";
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             own = await ApplicationClient.GetOwnApplicationsAsync();
-            openCount = (await ShiftClient.GetOpenShiftsAsync(false)).Count;
+            openShifts = await ShiftClient.GetOpenShiftsAsync(false);
+            profile = await ProfileClient.GetProfileAsync();
         }
         catch (ApiException e)
         {
             error = e.Message;
             own ??= new OwnApplications([], []);
-            openCount ??= 0;
+            openShifts ??= [];
+            profile ??= new Profile([], []);
         }
+        try
+        {
+            // the suitable shifts are assessed by the matching server. The rest of the page works without it (NFR-07).
+            suitable = await ShiftClient.GetOpenShiftsAsync(true);
+        }
+        catch (ApiException e)
+        {
+            error ??= e.Message;
+        }
+    }
+
+    private List<WeekBars.BarDay> Bars() =>
+        Enumerable.Range(0, 7).Select(i => DateTime.Today.AddDays(i)).Select(day =>
+        {
+            var onDay = own!.Applications.Where(a => a.Shift.Start.ToLocalTime().Date == day).ToList();
+            return new WeekBars.BarDay(day, onDay.Count(a => a.Status == "APPROVED"), onDay.Count(a => a.Status == "PENDING"));
+        }).ToList();
+
+    // The competences the open shifts require most, and whether the substitute has them
+    private List<(string Competence, int Count, bool Has)> Demand()
+    {
+        var mine = profile!.Competences.Select(c => c.Name).ToHashSet();
+        return openShifts!.SelectMany(s => s.RequiredCompetences)
+            .GroupBy(c => c)
+            .Select(g => (g.Key, g.Count(), mine.Contains(g.Key)))
+            .OrderByDescending(x => x.Item2).ThenBy(x => x.Key)
+            .Take(4).ToList();
     }
 }
