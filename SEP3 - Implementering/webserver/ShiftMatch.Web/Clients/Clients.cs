@@ -67,3 +67,24 @@ public class ApplicationClient : ApiClient
 
     public Task<Application> RejectApplicationAsync(long id) => Post<Application>($"api/applications/{id}/rejection");
 }
+
+// Messages, notifications and the calendar are used by both roles (FR-19 to FR-21)
+public class MessageClient : ApiClient
+{
+    public MessageClient(HttpClient http, LoginState loginState) : base(http, loginState)
+    {
+    }
+
+    public Task<Conversation> GetMessagesAsync(long shiftId) => Get<Conversation>($"api/shifts/{shiftId}/messages");
+
+    public Task<Message> SendMessageAsync(long shiftId, string text) =>
+        Post<Message>($"api/shifts/{shiftId}/messages", new SendMessage(text));
+
+    public Task<List<ConversationSummary>> GetConversationsAsync() => Get<List<ConversationSummary>>("api/conversations");
+
+    public Task<NotificationsResponse> GetNotificationsAsync() => Get<NotificationsResponse>("api/notifications");
+
+    public Task MarkNotificationsReadAsync() => Post<object?>("api/notifications/read");
+
+    public Task<List<CalendarEntry>> GetCalendarAsync() => Get<List<CalendarEntry>>("api/calendar");
+}

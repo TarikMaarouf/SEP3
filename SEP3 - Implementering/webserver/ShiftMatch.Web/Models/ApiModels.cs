@@ -46,3 +46,25 @@ public record Assignment(long ShiftId, string ShiftStatus, string ApplicationSta
 
 // Error in the contract
 public record ErrorResponse(string Code, string Message);
+
+// Messages, notifications and the calendar (FR-19 to FR-21)
+
+public record SendMessage(string Text);
+
+public record Message(long Id, string Sender, string SenderRole, bool Mine, string Text, DateTimeOffset SentAt);
+
+public record Conversation(long ShiftId, string Description, DateTimeOffset Start, DateTimeOffset End,
+    string Employer, string Substitute, List<Message> Messages);
+
+public record Notification(long Id, long ShiftId, string Type, string Text, DateTimeOffset CreatedAt, bool Read);
+
+// One conversation in the list on the Beskeder page. LastMessage and LastSentAt are null when nobody has written yet.
+public record ConversationSummary(long ShiftId, string Description, DateTimeOffset Start, DateTimeOffset End,
+    string With, string WithRole, string? LastMessage, DateTimeOffset? LastSentAt, bool LastMine, int MessageCount, long UnreadCount);
+
+// Notifications in the contract. Called NotificationsResponse for the same reason as ApplicantsResponse.
+public record NotificationsResponse(long UnreadCount, List<Notification> Notifications);
+
+// Status is ASSIGNED, OPEN or PENDING (the substitute's pending application). Substitute is null until the shift is assigned.
+public record CalendarEntry(long ShiftId, DateTimeOffset Start, DateTimeOffset End, string Description, string Status,
+    string Employer, string? Substitute, int ApplicationCount, long MessageCount);

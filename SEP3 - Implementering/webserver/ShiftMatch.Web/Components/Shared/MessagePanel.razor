@@ -1,0 +1,148 @@
+@implements IDisposable
+@inject MessageClient MessageClient
+
+@* FR-19: the messages between the school and the substitute about an assigned shift, shown in a panel at the side,
+   like the substitute notes in a school's schedule. New messages are fetched every 5 seconds while the panel is open. *@
+<aside class="message-panel @(Inline ? "inline" : "")" data-test="message-panel">
+    <div class="message-panel-header">
+        <div>
+            <h3>@(Inline ? conversation?.Description ?? "Beskeder" : "Beskeder")</h3>
+            @if (conversation is not null)
+            {
+                <p data-test="message-shift">
+                    @if (!Inline)
+                    {
+                        <strong>@conversation.Description</strong><br/>
+                    }
+                    @Format.DateAndTime(conversation.Start, conversation.End)<br/>
+                    @(Role == "EMPLOYER" ? $"Vikar: {conversation.Substitute}" : conversation.Employer)
+                </p>
+            }
+        </div>
+        @if (!Inline)
+        {
+            <button class="message-close" data-test="message-close" title="Luk" @onclick="OnClose">✕</button>
+        }
+    </div>
+
+    <ErrorMessage Text="@error"/>
+
+    <div class="message-list" data-test="message-list">
+        @if (conversation is null && error is null)
+        {
+            <p class="loading">Henter …</p>
+        }
+        else if (conversation is not null && conversation.Messages.Count == 0)
+        {
+            <p class="message-empty" data-test="no-messages">
+                Ingen beskeder endnu. @(Role == "EMPLOYER" ? "Skriv til vikaren, hvad klassen skal lave." : "Skolen har ikke skrevet noget endnu.")
+            </p>
+        }
+        @foreach (var m in conversation?.Messages ?? [])
+        {
+            <div class="message @(m.Mine ? "mine" : "theirs")" data-test="message">
+                @if (!m.Mine)
+                {
+                    <span class="message-avatar">@Format.Initials(m.Sender)</span>
+                }
+                <div class="message-bubble">
+                    <p>@m.Text</p>
+                    <span>@(m.Mine ? "Dig" : m.Sender) · @Format.Ago(m.SentAt, DateTimeOffset.Now)</span>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (conversation is not null)
+    {
+        <div class="message-form">
+            <p class="message-warning">⚠ Fortrolige og følsomme personoplysninger må ikke skrives her.</p>
+            <div class="message-input">
+                <textarea data-test="message-text" rows="2" maxlength="1000" placeholder="Skriv en besked …"
+                          @bind="text" @bind:event="oninput"></textarea>
+                <button class="primary-button" data-test="message-send" disabled="@(sending || string.IsNullOrWhiteSpace(text))"
+                        @onclick="Send">Send</button>
+            </div>
+        </div>
+    }
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public long ShiftId { get; set; }
+    [Parameter, EditorRequired] public string Role { get; set; } = "";
+    [Parameter] public EventCallback OnClose { get; set; }
+    // shown in the page on the Beskeder page instead of as a panel at the side
+    [Parameter] public bool Inline { get; set; }
+    // called when the messages of a shift have been fetched the first time, which marks them as read
+    [Parameter] public EventCallback OnRead { get; set; }
+    // called when a message is sent, so the calendar and the notifications can be updated
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Conversation? conversation;
+    private string? error;
+    private string text = "";
+    private bool sending;
+    private long loadedShift;
+    private Timer? timer;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedShift == ShiftId)
+        {
+            return;
+        }
+        loadedShift = ShiftId;
+        conversation = null;
+        error = null;
+        text = "";
+        await Load();
+        if (conversation is not null)
+        {
+            await OnRead.InvokeAsync();
+        }
+        timer ??= new Timer(_ => InvokeAsync(async () =>
+        {
+            await Load();
+            StateHasChanged();
+        }), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            conversation = await MessageClient.GetMessagesAsync(ShiftId);
+            error = null;
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+    }
+
+    private async Task Send()
+    {
+        if (string.IsNullOrWhiteSpace(text) || sending)
+        {
+            return;
+        }
+        sending = true;
+        try
+        {
+            await MessageClient.SendMessageAsync(ShiftId, text);
+            text = "";
+            await Load();
+            await OnChanged.InvokeAsync();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+        }
+        finally
+        {
+            sending = false;
+        }
+    }
+
+    public void Dispose() => timer?.Dispose();
+}

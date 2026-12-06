@@ -4,6 +4,7 @@ import dk.via.shiftmatch.entities.*;
 import dk.via.shiftmatch.exceptions.ErrorCode;
 import dk.via.shiftmatch.matching.Assessment;
 import dk.via.shiftmatch.matching.MatchingClient;
+import dk.via.shiftmatch.repositories.ApplicationRepository;
 import dk.via.shiftmatch.repositories.CompetenceRepository;
 import dk.via.shiftmatch.repositories.ShiftRepository;
 import dk.via.shiftmatch.repositories.UserRepository;
@@ -36,6 +37,7 @@ class ShiftAndProfileServiceTest {
     @Mock ShiftRepository shifts;
     @Mock UserRepository users;
     @Mock CompetenceRepository competences;
+    @Mock ApplicationRepository applications;
     @Mock MatchingClient matching;
     Clock clock = Clock.fixed(NOW.toInstant(), NOW.getOffset());
     ShiftService shiftService;
@@ -47,7 +49,7 @@ class ShiftAndProfileServiceTest {
 
     @BeforeEach
     void setUp() {
-        shiftService = new ShiftService(shifts, users, competences, matching, clock);
+        shiftService = new ShiftService(shifts, users, competences, applications, matching, clock);
         profileService = new ProfileService(users, competences);
         accountService = new AccountService(users, new PasswordHasher(), new TokenService("secret", 8, clock));
         when(users.findEmployer(1L)).thenReturn(Optional.of(school));
@@ -94,6 +96,23 @@ class ShiftAndProfileServiceTest {
                 new Assessment(2, 2, List.of(), false, false)));
 
         assertThat(shiftService.getOpenShifts(2, true)).extracting(s -> s.id()).containsExactly(1L);
+        assertThat(shiftService.getOpenShifts(2, false)).extracting(s -> s.id()).containsExactly(1L, 2L);
+    }
+
+    @Test
+    @DisplayName("US-4.2 AK1 and D3: suitableOnly leaves out shifts that overlap a shift the substitute is assigned")
+    void suitableOnlyWithoutOverlap() {
+        Shift overlapping = shift(1, school, 2, 9, 11);
+        Shift backToBack = shift(2, school, 2, 13, 15);
+        Application approved = application(5, anna, shift(20, school, 2, 10, 13));
+        approved.approve();
+        when(applications.findBySubstituteIdAndStatus(2L, ApplicationStatus.APPROVED)).thenReturn(List.of(approved));
+        when(shifts.findOpen(any())).thenReturn(List.of(overlapping, backToBack));
+        when(matching.assessShifts(any(), any())).thenReturn(List.of(
+                new Assessment(1, 2, List.of(), true, true),
+                new Assessment(2, 2, List.of(), true, true)));
+
+        assertThat(shiftService.getOpenShifts(2, true)).extracting(s -> s.id()).containsExactly(2L);
         assertThat(shiftService.getOpenShifts(2, false)).extracting(s -> s.id()).containsExactly(1L, 2L);
     }
 

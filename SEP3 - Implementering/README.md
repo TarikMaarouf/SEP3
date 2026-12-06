@@ -1,6 +1,6 @@
 # ShiftMatch
 
-Vikarbemandingssystemet fra analyse- og designdokumentet. Alle 17 systemoperationer og alle 18 funktionelle krav er lavet, og systemet består af fire containere (designdokumentets kapitel 2):
+Vikarbemandingssystemet fra analyse- og designdokumentet. Alle 17 systemoperationer og alle 18 funktionelle krav er lavet, og derudover beskeder, notifikationer og kalender (FR-19 til FR-21, se nedenfor), og systemet består af fire containere (designdokumentets kapitel 2):
 
 ```
 Browser --> Blazor webserver (C#) --REST--> logikserver (Java/Spring Boot) --gRPC--> matchingserver (C#)
@@ -8,7 +8,7 @@ Browser --> Blazor webserver (C#) --REST--> logikserver (Java/Spring Boot) --gRP
                                                     +--SQL--> PostgreSQL (Docker)
 ```
 
-Webserverens design er gruppens design fra mappen `Frontend C# - ShiftMatch`, nu forbundet til logikserveren og udvidet med arbejdsgiverens sider i samme stil.
+Webserverens design bygger på gruppens design fra mappen `Frontend C# - ShiftMatch`. Menuen, headeren og begge dashboards følger det nye dashboard-design i et blåt tema: nøgletal øverst, kommende vagter, nye ansøgninger (skolen) eller mine ansøgninger (vikaren), et søjlediagram for de kommende 7 dage, kompetencebehov, hurtige handlinger og vagtkalenderen. Alle tal på dashboardet kommer fra systemets egne data.
 
 ## Sprog i koden
 
@@ -46,7 +46,14 @@ Al kode, kontrakterne, databasen og alle diagrammer er på engelsk. Rapportens t
 
 ## Start
 
-Start delene i denne rækkefølge, hver i sin terminal:
+Det nemmeste er startscriptet. Det starter databasen og åbner de tre servere i hver sit vindue, så man kan følge kaldene. Er port 8081 optaget, bruger logikserveren 8082. Til sidst åbnes browseren.
+
+```
+powershell -ExecutionPolicy Bypass -File start-all.ps1              # med de data, der er i databasen
+powershell -ExecutionPolicy Bypass -File start-all.ps1 -FreshData   # forfra med testdata (sletter ændringer)
+```
+
+Man kan også starte delene i denne rækkefølge, hver i sin terminal:
 
 ```
 docker compose up -d                                   # databasen på port 5440
@@ -69,17 +76,44 @@ cd webserver/ShiftMatch.Web && LogicServer__Url=http://localhost:8082/ dotnet ru
 
 ## Testbrugere
 
-Alle har adgangskoden `Test1234`.
+Testdataene har 6 skoler, 20 vikarer, 60 vagter (37 ledige 1-2 uger frem og 23 tildelte fra 4 dage siden til 6 dage frem), 107 ansøgninger, 27 beskeder og 133 notifikationer. De er fiktive og laves af `database/generate_testdata.py`, som skriver `02-testdata.sql`. Alle har adgangskoden `Test1234`.
 
-| E-mail | Rolle | Indhold |
-|---|---|---|
-| `kontor@strandskolen.dk` | Arbejdsgiver | Vagterne "Dansk i 4.b" (tre ansøgere) og "Matematik i 6.a" |
-| `kontor@bakkeskolen.dk` | Arbejdsgiver | "Engelsk i 7.c" og en vagt, der er tildelt Anna |
-| `anna@vikar.dk` | Vikar | Relevant til "Dansk i 4.b" og har en kommende vagt |
-| `bo@vikar.dk` | Vikar | Mangler dansk, så ikke relevant til "Dansk i 4.b" (D1) |
-| `cecilie@vikar.dk` | Vikar | Først tilgængelig fra kl. 10, så ikke relevant (D2) |
+| Skoler (arbejdsgivere) | |
+|---|---|
+| `kontor@strandskolen.dk` | "Dansk i 4.b" har ansøgerne Anna (relevant), Bo (mangler dansk, D1) og Cecilie (tilgængelig fra kl. 10, D2) |
+| `kontor@bakkeskolen.dk`, `kontor@engskolen.dk`, `kontor@fjordskolen.dk`, `kontor@skovbrynetskole.dk`, `kontor@soeskolen.dk` | Hver har ledige vagter med relevante og ikke-relevante ansøgere |
 
-Vagterne ligger altid en til to uger frem fra det tidspunkt, databasen blev oprettet. Start forfra med friske testdata: `docker compose down -v` og derefter `docker compose up -d`.
+Vikarerne logger ind med fornavnet: `anna@vikar.dk`, `bo@`, `cecilie@`, `david@`, `emma@`, `frederik@`, `gry@`, `hassan@`, `ida@`, `jonas@`, `karla@`, `lukas@`, `maja@`, `noah@`, `olivia@`, `peter@`, `rikke@`, `sara@`, `tobias@` og `yasmin@vikar.dk`. Hver vikar har mellem 1 og 12 ledige vagter, der passer. Nederst i `02-testdata.sql` står, hvor mange hver har.
+
+Vagterne ligger altid en til to uger frem fra det tidspunkt, databasen blev oprettet. Start forfra med friske testdata med `start-all.ps1 -FreshData` eller `docker compose down -v` og derefter `docker compose up -d`.
+
+## Match
+
+Begge roller har siden **Match** (hjertet i menuen), der viser de samme systemoperationer som kort, ét ad gangen:
+
+| | Kortene viser | ♥ | ✗ |
+|---|---|---|---|
+| Vikar | De ledige vagter, der passer til vikarens kompetencer og tilgængelighed (D1, D2), med begrundelsen | Ansøg om vagten (`applyForShift`) | Spring over. Gemmes kun i vikarens browser. |
+| Skole | Ansøgerne til skolens ledige vagter, de relevante først (D6), med begrundelsen | Godkend og tildel vagten (`approveApplication`) | Afvis ansøgningen (`rejectApplication`) |
+
+Når vikaren har sagt ja (ansøgt), og skolen har sagt ja (godkendt), er det et match. Begge ser det under "Matches", og vikaren får beskeden "Det er et match!" næste gang, siden åbnes. Piletasterne ← og → virker også. Skolerne ser kun vikarer, der har ansøgt, jf. D5.
+
+## Beskeder, notifikationer og kalender
+
+Når skolen og vikaren har sagt ja til hinanden, skal de kunne tale sammen om vagten. Derfor er der en klokke i headeren på alle sider (notifikationerne, med et rødt tal for de ulæste) og en vagtkalender på begge dashboards. De er ikke med i analyse- og designdokumentet endnu.
+
+| Krav | Hvad | Systemoperation | REST |
+|---|---|---|---|
+| FR-19 | Skolen og den tildelte vikar kan skrive beskeder om en tildelt vagt. Ingen andre kan læse dem, og der kan først skrives, når vagten er tildelt. Højst 1000 tegn. | `getMessages`, `sendMessage` | `GET`/`POST /api/shifts/{id}/messages` |
+| FR-20 | Brugeren får en notifikation, når nogen ansøger (skolen), ved godkendelse og afvisning (vikaren) og ved en ny besked (modtageren). Notifikationerne om en vagt bliver læst, når beskederne åbnes. | `getNotifications`, `markNotificationsRead` | `GET /api/notifications`, `POST /api/notifications/read` |
+| FR-21 | En ugekalender med brugerens vagter. Skolen ser alle sine vagter med vikarens initialer, og vikaren ser sine tildelte vagter og dem, vikaren venter på svar om. En blå prik betyder, at vagten har beskeder. | `getCalendar` | `GET /api/calendar` |
+| FR-19 | Siden Beskeder i menuen (begge roller) viser alle samtaler om brugerens tildelte vagter, nyeste først, med antal ulæste. Menuen viser et rødt tal for de ulæste beskeder. | `getConversations` | `GET /api/conversations` |
+
+Når man klikker på en vagt på dashboardet, åbnes selve vagten (`/employer/shifts/{id}` eller `/substitute/shifts/{id}`) med detaljerne og, hvis vagten er tildelt, beskederne ved siden af. "Se alle" åbner listen.
+
+Der er to nye fejlkoder: `SHIFT_NOT_ASSIGNED` (409) og `MESSAGE_TOO_LONG` (400), og to nye tabeller: `message` og `notification`. En notifikation har en type (`APPLIED`, `APPROVED`, `REJECTED` eller `MESSAGE`), så klokken ved, om et klik skal åbne beskederne, ansøgerne eller ansøgningerne. Webserveren henter nye beskeder hvert 5. sekund, mens beskedpanelet er åbent, og nye notifikationer hvert 20. sekund.
+
+Prøv det: log ind som `anna@vikar.dk`, klik på vagten "Dansk i 6.a" i kalenderen, og skriv en besked. Log derefter ind som `kontor@fjordskolen.dk` i et andet vindue. Klokken har et rødt tal, og beskeden står øverst, når man klikker på den.
 
 ## Test
 
@@ -87,7 +121,7 @@ Testene er delt i fire niveauer:
 
 | Niveau | Hvor | Hvad | Kræver |
 |---|---|---|---|
-| Unit tests | `logikserver/src/test/.../entities`, `security`, `services` | Entiteternes regler, token og adgangskoder, servicernes regler med Mockito i stedet for database og matchingserver | Intet |
+| Unit tests | `logikserver/src/test/.../entities`, `security`, `services` | Entiteternes regler, token og adgangskoder, servicernes regler med Mockito i stedet for database og matchingserver, herunder beskeder, notifikationer og kalender (`MessageServiceTest`) | Intet |
 | | `matchingserver/ShiftMatch.Matching.Tests` (`MatchingAssessorTests`) | Reglerne D1, D2 og DD3 | Intet |
 | | `tests/ShiftMatch.Web.Tests` | API-klienterne, token i headeren, fejlbeskeder og formatering | Intet |
 | Integrationstests | `logikserver/src/test/.../integration/ApiIntegrationTest` | REST API, services og JPA mod en rigtig PostgreSQL i Docker (Testcontainers), herunder samtidige godkendelser (NFR-05) | Docker |

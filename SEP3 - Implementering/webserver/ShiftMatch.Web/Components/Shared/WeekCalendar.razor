@@ -1,0 +1,213 @@
+@using System.Globalization
+
+@* FR-21: a week calendar with the user's shifts, like the school's schedule. The school sees all its shifts with the
+   substitute's initials, and the substitute sees the shifts it is assigned and waits for an answer on.
+   A blue dot means the shift has messages. *@
+<div class="calendar" data-test="calendar">
+    <div class="calendar-toolbar">
+        <div class="calendar-nav">
+            <button class="calendar-arrow" data-test="calendar-prev" title="Forrige uge" @onclick="() => Move(-7)">‹</button>
+            <div class="calendar-week" data-test="calendar-week">
+                <strong>Uge @ISOWeek.GetWeekOfYear(weekStart)</strong>
+                <span>@weekStart.ToString("d/M") - @weekStart.AddDays(6).ToString("d/M")</span>
+            </div>
+            <button class="calendar-arrow" data-test="calendar-next" title="Næste uge" @onclick="() => Move(7)">›</button>
+            <button class="calendar-today" @onclick="Today">I dag</button>
+        </div>
+
+        <div class="calendar-legend">
+            @if (Role == "EMPLOYER")
+            {
+                <span><i class="dot assigned"></i><b data-test="covered-count">@week.Count(e => e.Status == "ASSIGNED")</b> dækket</span>
+                <span><i class="dot open"></i><b data-test="uncovered-count">@week.Count(e => e.Status == "OPEN")</b> udækket</span>
+            }
+            else
+            {
+                <span><i class="dot assigned"></i><b data-test="covered-count">@week.Count(e => e.Status == "ASSIGNED")</b> tildelt</span>
+                <span><i class="dot pending"></i><b data-test="uncovered-count">@week.Count(e => e.Status == "PENDING")</b> afventer svar</span>
+            }
+            <span><i class="dot has-messages"></i>har beskeder</span>
+        </div>
+    </div>
+
+    <div class="calendar-grid" style="--hours: @(lastHour - firstHour); --hour-height: @(HourHeight)px">
+        <div class="calendar-corner"></div>
+        @for (var d = 0; d < 7; d++)
+        {
+            var day = weekStart.AddDays(d);
+            <div class="calendar-day-name @(day == DateTime.Today ? "today" : "")">
+                @DayNames[d] <span>@day.ToString("d/M")</span>
+            </div>
+        }
+
+        <div class="calendar-hours">
+            @for (var h = firstHour; h < lastHour; h++)
+            {
+                <div class="calendar-hour">@h.ToString("00")</div>
+            }
+        </div>
+
+        @for (var d = 0; d < 7; d++)
+        {
+            var day = weekStart.AddDays(d);
+            var placed = Place(day);
+            <div class="calendar-day @(day == DateTime.Today ? "today" : "")">
+                @foreach (var (entry, top, height, lane, lanes) in placed)
+                {
+                    <button class="calendar-event @EventClass(entry)" data-test="calendar-event"
+                            style="@Position(top, height, lane, lanes)"
+                            title="@Tooltip(entry)" @onclick="() => OnSelect.InvokeAsync(entry)">
+                        <span class="event-title">@entry.Description</span>
+                        <span class="event-time">@Format.Time(entry.Start, entry.End)</span>
+                        @if (entry.MessageCount > 0)
+                        {
+                            <i class="event-dot" data-test="message-dot" title="@entry.MessageCount beskeder"></i>
+                        }
+                        @if (Role == "EMPLOYER")
+                        {
+                            @if (entry.Substitute is not null)
+                            {
+                                <span class="event-person" title="@entry.Substitute">@Format.Initials(entry.Substitute)</span>
+                            }
+                            else
+                            {
+                                <span class="event-person uncovered" title="Ikke dækket">@entry.ApplicationCount</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="event-person school" title="@entry.Employer">@Format.Initials(entry.Employer)</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    @if (week.Count == 0)
+    {
+        <p class="calendar-empty" data-test="calendar-empty">
+            Ingen vagter i denne uge.
+            @if (NextAfterWeek() is { } next)
+            {
+                <button class="link-button" @onclick="() => GoTo(next.Start)">Gå til næste vagt (@Format.Date(next.Start))</button>
+            }
+        </p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<CalendarEntry> Entries { get; set; } = [];
+    [Parameter, EditorRequired] public string Role { get; set; } = "";
+    [Parameter] public EventCallback<CalendarEntry> OnSelect { get; set; }
+
+    private const int HourHeight = 46;
+    private static readonly string[] DayNames = ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"];
+
+    private DateTime weekStart = Monday(DateTime.Today);
+    private bool positioned;
+    private List<CalendarEntry> week = [];
+    private int firstHour = 7, lastHour = 17;
+
+    protected override void OnParametersSet()
+    {
+        if (!positioned && Entries.Count > 0)
+        {
+            // the first time: this week, or the week of the next shift if this week is empty
+            positioned = true;
+            if (!InWeek(weekStart).Any() && Entries.Where(e => e.End > DateTimeOffset.Now).MinBy(e => e.Start) is { } next)
+            {
+                weekStart = Monday(next.Start.ToLocalTime().Date);
+            }
+        }
+        Refresh();
+    }
+
+    public static DateTime Monday(DateTime date) => date.Date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
+
+    private IEnumerable<CalendarEntry> InWeek(DateTime monday) =>
+        Entries.Where(e => e.Start.ToLocalTime().DateTime < monday.AddDays(7) && e.End.ToLocalTime().DateTime > monday);
+
+    private void Refresh()
+    {
+        week = InWeek(weekStart).ToList();
+        // 07-17 as in a school day, longer if a shift starts earlier or ends later
+        firstHour = Math.Min(7, week.Select(e => e.Start.ToLocalTime().Hour).DefaultIfEmpty(7).Min());
+        lastHour = Math.Max(17, week.Select(e => (int)Math.Ceiling(e.End.ToLocalTime().TimeOfDay.TotalHours)).DefaultIfEmpty(17).Max());
+        if (week.Any(e => e.End.ToLocalTime().Date > e.Start.ToLocalTime().Date))
+        {
+            firstHour = 0;
+            lastHour = 24;
+        }
+    }
+
+    private void Move(int days)
+    {
+        weekStart = weekStart.AddDays(days);
+        Refresh();
+    }
+
+    private void Today()
+    {
+        weekStart = Monday(DateTime.Today);
+        Refresh();
+    }
+
+    private void GoTo(DateTimeOffset time)
+    {
+        weekStart = Monday(time.ToLocalTime().Date);
+        Refresh();
+    }
+
+    private CalendarEntry? NextAfterWeek() =>
+        Entries.Where(e => e.Start.ToLocalTime().DateTime >= weekStart.AddDays(7)).MinBy(e => e.Start);
+
+    // Places the day's shifts: top and height in hours from the first hour, and side by side when they overlap
+    private List<(CalendarEntry Entry, double Top, double Height, int Lane, int Lanes)> Place(DateTime day)
+    {
+        var shifts = week
+            .Select(e => (Entry: e, From: Max(e.Start.ToLocalTime().DateTime, day), To: Min(e.End.ToLocalTime().DateTime, day.AddDays(1))))
+            .Where(x => x.To > x.From)
+            .OrderBy(x => x.From).ThenBy(x => x.Entry.ShiftId)
+            .ToList();
+        var laneEnds = new List<DateTime>();
+        var placed = new List<(CalendarEntry, double, double, int)>();
+        foreach (var (entry, from, to) in shifts)
+        {
+            var lane = laneEnds.FindIndex(end => end <= from);
+            if (lane < 0)
+            {
+                lane = laneEnds.Count;
+                laneEnds.Add(to);
+            }
+            else
+            {
+                laneEnds[lane] = to;
+            }
+            placed.Add((entry, (from - day).TotalHours - firstHour, (to - from).TotalHours, lane));
+        }
+        var lanes = Math.Max(1, laneEnds.Count);
+        return placed.Select(p => (p.Item1, p.Item2, p.Item3, p.Item4, lanes)).ToList();
+    }
+
+    private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
+
+    private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
+
+    // Written with InvariantCulture, so the decimals get a point and not a Danish comma, which CSS does not understand
+    private static string Position(double top, double height, int lane, int lanes) => string.Format(CultureInfo.InvariantCulture,
+        "top: {0:0.#}px; height: {1:0.#}px; left: calc({2:0.###}% + 2px); width: calc({3:0.###}% - 4px)",
+        top * HourHeight, height * HourHeight, lane * 100.0 / lanes, 100.0 / lanes);
+
+    private static string EventClass(CalendarEntry e) => e.Status switch
+    {
+        "ASSIGNED" => "event-assigned",
+        "OPEN" => "event-open",
+        _ => "event-pending",
+    };
+
+    private string Tooltip(CalendarEntry e) =>
+        $"{e.Description}\n{Format.DateAndTime(e.Start, e.End)}\n" + (Role == "EMPLOYER"
+            ? e.Substitute is null ? $"Ikke dækket · {e.ApplicationCount} ansøgere" : $"Vikar: {e.Substitute}"
+            : $"{e.Employer} · {Format.Status(e.Status == "ASSIGNED" ? "APPROVED" : e.Status)}");
+}

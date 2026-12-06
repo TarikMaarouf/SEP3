@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Entity
@@ -78,6 +79,12 @@ public class Shift {
             }
         }
         return rejected;
+    }
+
+    // The substitute whose application was approved, if the shift is assigned
+    public Optional<Substitute> assignedSubstitute() {
+        return applications.stream().filter(a -> a.getStatus() == ApplicationStatus.APPROVED)
+                .map(Application::getSubstitute).findFirst();
     }
 
     public Long getId() {

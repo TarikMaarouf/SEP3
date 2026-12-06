@@ -1,10 +1,12 @@
 @page "/employer/dashboard"
 @layout EmployerLayout
 @inject ShiftClient ShiftClient
+@inject ApplicationClient ApplicationClient
+@inject LoginState LoginState
 
 <PageTitle>Dashboard - ShiftMatch</PageTitle>
 
-<PageHeader Title="Dashboard" Subtitle="Overblik over dine vagter"/>
+<PageHeader Title="@($"{Format.Greeting(DateTime.Now)}, {LoginState.User?.Name}")" Subtitle="Arbejdsgiver · overblik over dine vagter"/>
 <ErrorMessage Text="@error"/>
 
 @if (shifts is null)
@@ -13,55 +15,177 @@
 }
 else
 {
-    <div class="overview">
-        <div class="overview-card">
-            <span>Ledige vagter</span>
-            <strong data-test="open-count">@shifts.Count(s => s.Status == "OPEN")</strong>
-            <p>Mangler at blive dækket</p>
-        </div>
+    var now = DateTimeOffset.Now;
+    var weekEnd = now.Date.AddDays(7);
+    var upcoming = shifts.Where(s => s.End > now).OrderBy(s => s.Start).ToList();
+    var open = upcoming.Where(s => s.Status == "OPEN").ToList();
+    var assigned = upcoming.Where(s => s.Status == "ASSIGNED").ToList();
 
-        <div class="overview-card">
-            <span>Tildelte vagter</span>
-            <strong data-test="assigned-count">@shifts.Count(s => s.Status == "ASSIGNED")</strong>
-            <p>Dækket af en vikar</p>
-        </div>
-
-        <div class="overview-card">
-            <span>Ansøgninger</span>
-            <strong data-test="application-count">@shifts.Where(s => s.Status == "OPEN").Sum(s => s.ApplicationCount)</strong>
-            <p>På dine ledige vagter</p>
+    <div class="stats">
+        <a class="stat" href="/employer/shifts">
+            <span class="stat-icon"><Icon Name="calendar" Size="26"/></span>
+            <span class="stat-body">
+                <span class="stat-label">Ledige vagter</span>
+                <strong data-test="open-count">@open.Count</strong>
+                <small>@open.Count(s => s.Start < weekEnd) i de næste 7 dage</small>
+            </span>
+            <Icon Name="chevron-right" Class="stat-chevron"/>
+        </a>
+        <a class="stat" href="/employer/match">
+            <span class="stat-icon"><Icon Name="users" Size="26"/></span>
+            <span class="stat-body">
+                <span class="stat-label">Nye ansøgninger</span>
+                <strong data-test="application-count">@(pending?.Count.ToString() ?? "…")</strong>
+                <small>@(pending is null ? "Vurderes …" : $"{pending.Count(p => p.Applicant.Relevant)} relevante")</small>
+            </span>
+            <Icon Name="chevron-right" Class="stat-chevron"/>
+        </a>
+        <a class="stat" href="/employer/shifts">
+            <span class="stat-icon green"><Icon Name="check-circle" Size="26"/></span>
+            <span class="stat-body">
+                <span class="stat-label">Tildelte vagter</span>
+                <strong data-test="assigned-count">@assigned.Count</strong>
+                <small>@assigned.Count(s => s.Start < weekEnd) i de næste 7 dage</small>
+            </span>
+            <Icon Name="chevron-right" Class="stat-chevron"/>
+        </a>
+        <div class="stat">
+            <span class="stat-icon"><Icon Name="chart" Size="26"/></span>
+            <span class="stat-body">
+                <span class="stat-label">Dækningsgrad</span>
+                <strong data-test="coverage">@(upcoming.Count == 0 ? "–" : $"{assigned.Count * 100 / upcoming.Count} %")</strong>
+                <small>af dine kommende vagter</small>
+            </span>
         </div>
     </div>
 
-    <section class="dashboard-section">
-        <div class="section-header">
-            <h2>Ledige vagter med ansøgere</h2>
-            <a href="/employer/shifts">Se alle vagter</a>
-        </div>
-
-        @{ var waiting = shifts.Where(s => s.Status == "OPEN" && s.ApplicationCount > 0).ToList(); }
-        @if (waiting.Count == 0)
-        {
-            <p class="loading">Ingen ledige vagter har ansøgere lige nu.</p>
-        }
-        @foreach (var s in waiting)
-        {
-            <div class="shift-row">
-                <div>
-                    <strong>@s.Description</strong>
-                    <p>@Format.DateAndTime(s.Start, s.End) · @s.ApplicationCount ansøgere</p>
-                </div>
-                <a class="details-button" href="/employer/shifts/@s.Id/applicants">Se ansøgere</a>
+    <div class="dash-row two">
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="calendar"/> Kommende vagter</h2>
+                <a href="/employer/shifts">Se alle <Icon Name="arrow-right" Size="16"/></a>
             </div>
-        }
-    </section>
+            @if (upcoming.Count == 0)
+            {
+                <p class="loading">Du har ingen kommende vagter.</p>
+            }
+            @foreach (var s in upcoming.Take(4))
+            {
+                <a class="shift-item" href="/employer/shifts/@s.Id" data-test="upcoming-shift">
+                    <span class="date-badge"><small>@Format.ShortDay(s.Start)</small><b>@Format.ShortDate(s.Start)</b></span>
+                    <span class="shift-item-body">
+                        <strong>@s.Description</strong>
+                        <span class="shift-item-meta"><Icon Name="clock" Size="15"/> @Format.Time(s.Start, s.End)
+                            @if (s.RequiredCompetences.Count > 0)
+                            {
+                                <span><Icon Name="award" Size="15"/> @string.Join(", ", s.RequiredCompetences)</span>
+                            }
+                        </span>
+                    </span>
+                    @if (s.Status == "ASSIGNED")
+                    {
+                        <span class="pill green"><Icon Name="check" Size="14"/> Dækket</span>
+                    }
+                    else
+                    {
+                        <span class="pill">@s.ApplicationCount @(s.ApplicationCount == 1 ? "ansøger" : "ansøgere")</span>
+                    }
+                </a>
+            }
+        </section>
 
-    <a class="primary-button" href="/employer/create-shift">Opret ny vagt</a>
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="users"/> Nye ansøgninger</h2>
+                <a href="/employer/match">Se alle <Icon Name="arrow-right" Size="16"/></a>
+            </div>
+            <ErrorMessage Text="@matchingError"/>
+            @if (pending is null)
+            {
+                <p class="loading">Henter ansøgere og vurderinger …</p>
+            }
+            else if (pending.Count == 0)
+            {
+                <p class="loading">Ingen ansøgninger venter på svar.</p>
+            }
+            else
+            {
+                @foreach (var (shift, applicant) in pending.Take(4))
+                {
+                    <a class="person-item" href="/employer/shifts/@shift.Id/applicants" data-test="new-application">
+                        <span class="avatar large">@Format.Initials(applicant.Substitute.Name)</span>
+                        <span class="person-body">
+                            <strong>@applicant.Substitute.Name</strong>
+                            <small>@shift.Description · @Format.Date(shift.Start)</small>
+                        </span>
+                        @if (applicant.Relevant)
+                        {
+                            <span class="pill green"><Icon Name="check" Size="14"/> Relevant</span>
+                        }
+                        else
+                        {
+                            <span class="pill amber"><Icon Name="alert" Size="14"/> Opfylder ikke alle krav</span>
+                        }
+                        <Icon Name="chevron-right" Class="row-chevron"/>
+                    </a>
+                }
+            }
+        </section>
+    </div>
+
+    <div class="dash-row three">
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="calendar"/> Vagtoversigt <span class="muted">(kommende 7 dage)</span></h2>
+            </div>
+            <WeekBars Days="@Bars(upcoming)" LabelA="Dækket" LabelB="Udækket"/>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="award"/> Kompetencebehov</h2>
+            </div>
+            @{ var needs = Needs(upcoming); }
+            @if (needs.Count == 0)
+            {
+                <p class="loading">Dine kommende vagter har ingen kompetencekrav.</p>
+            }
+            @foreach (var (competence, covered, total) in needs)
+            {
+                <div class="need" data-test="need" title="@covered af @total kommende vagter med kravet @competence er dækket">
+                    <span class="need-name">@competence</span>
+                    <span class="need-track"><span style="width: @(covered * 100 / total)%"></span></span>
+                    <span class="need-count">@covered / @total
+                        @if (covered == total)
+                        {
+                            <Icon Name="check-circle" Size="16" Class="ok"/>
+                        }
+                    </span>
+                </div>
+            }
+            <p class="panel-note">Dækkede vagter ud af dine kommende vagter med kravet</p>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2><Icon Name="zap"/> Hurtige handlinger</h2>
+            </div>
+            <div class="actions">
+                <a class="action primary" href="/employer/create-shift"><Icon Name="plus"/> Opret ny vagt</a>
+                <a class="action" href="/employer/match"><Icon Name="search"/> Find relevante vikarer</a>
+                <a class="action" href="/employer/dashboard#kalender"><Icon Name="calendar"/> Se vagtkalender</a>
+            </div>
+        </section>
+    </div>
+
+    <CalendarSection Role="EMPLOYER"/>
 }
 
 @code {
     private List<OwnShift>? shifts;
+    private List<(OwnShift Shift, Applicant Applicant)>? pending;
     private string? error;
+    private string? matchingError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -74,5 +198,43 @@ else
             error = e.Message;
             shifts = [];
         }
+        StateHasChanged();
+        await LoadApplicants();
     }
+
+    // The pending applicants on the open shifts, relevant first (UC-9, D6). The assessment comes from the
+    // matching server, so the rest of the dashboard is shown while it loads, and also if it does not respond (NFR-07).
+    private async Task LoadApplicants()
+    {
+        var result = new List<(OwnShift, Applicant)>();
+        try
+        {
+            foreach (var s in shifts!.Where(s => s.Status == "OPEN" && s.ApplicationCount > 0 && s.Start > DateTimeOffset.Now)
+                         .OrderBy(s => s.Start))
+            {
+                var applicants = await ApplicationClient.GetApplicantsAsync(s.Id);
+                result.AddRange(applicants.Applicants.Where(a => a.Status == "PENDING").Select(a => (s, a)));
+            }
+        }
+        catch (ApiException e)
+        {
+            matchingError = e.Message;
+        }
+        pending = result.OrderByDescending(p => p.Item2.Relevant).ThenBy(p => p.Item1.Start).ToList();
+    }
+
+    private static List<WeekBars.BarDay> Bars(List<OwnShift> upcoming) =>
+        Enumerable.Range(0, 7).Select(i => DateTime.Today.AddDays(i)).Select(day =>
+        {
+            var onDay = upcoming.Where(s => s.Start.ToLocalTime().Date == day).ToList();
+            return new WeekBars.BarDay(day, onDay.Count(s => s.Status == "ASSIGNED"), onDay.Count(s => s.Status == "OPEN"));
+        }).ToList();
+
+    // For each required competence: how many of the coming shifts with the requirement are covered
+    private static List<(string Competence, int Covered, int Total)> Needs(List<OwnShift> upcoming) =>
+        upcoming.SelectMany(s => s.RequiredCompetences.Select(c => (Competence: c, s.Status)))
+            .GroupBy(x => x.Competence)
+            .Select(g => (g.Key, g.Count(x => x.Status == "ASSIGNED"), g.Count()))
+            .OrderByDescending(x => x.Item3).ThenBy(x => x.Key)
+            .Take(4).ToList();
 }

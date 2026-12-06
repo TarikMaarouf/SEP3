@@ -1,0 +1,283 @@
+@page "/employer/match"
+@layout EmployerLayout
+@inject ShiftClient ShiftClient
+@inject ApplicationClient ApplicationClient
+
+@* Match in the style of a dating app, built on the existing system operations:
+   the cards are the pending applicants for the school's open shifts, relevant ones first (getApplicants, D6),
+   the reason is getAssessment, ♥ is approveApplication and ✗ is rejectApplication.
+   Only substitutes who have applied are shown (D5). *@
+<PageTitle>Match - ShiftMatch</PageTitle>
+
+<PageHeader Title="Match" Subtitle="Ansøgere til dine ledige vagter – de relevante først"/>
+<ErrorMessage Text="@error"/>
+
+<div class="match-layout">
+    <section class="match-stage" tabindex="0" @onkeydown="Key" data-test="match-stage">
+        @if (queue is null)
+        {
+            <p class="loading">Henter ansøgere …</p>
+        }
+        else if (current is null)
+        {
+            <div class="match-empty" data-test="no-more">
+                <div class="match-empty-icon">✓</div>
+                <h2>Ingen ansøgere venter</h2>
+                <p>Du har behandlet alle ansøgere til dine ledige vagter. Nye ansøgere kommer her, når vikarer ansøger.</p>
+                <a class="secondary-button" href="/employer/create-shift">Opret en ny vagt</a>
+            </div>
+        }
+        else
+        {
+            <div class="match-card @animation" data-test="match-card">
+                <div class="match-card-top">
+                    <div class="match-avatar person">@Initials(current.Applicant.Substitute.Name)</div>
+                    <div>
+                        <span class="match-employer">Ansøger til @current.Shift.Description</span>
+                        <h2 data-test="match-title">@current.Applicant.Substitute.Name</h2>
+                    </div>
+                    <span class="status @(current.Applicant.Relevant ? "approved" : "not-relevant") match-badge" data-test="relevance">
+                        @(current.Applicant.Relevant ? "Relevant" : "Ikke relevant")
+                    </span>
+                </div>
+
+                <div class="match-facts">
+                    <div><span>Vagt</span><strong>@Format.DateWithYear(current.Shift.Start)</strong></div>
+                    <div><span>Tidspunkt</span><strong>@Format.Time(current.Shift.Start, current.Shift.End)</strong></div>
+                </div>
+
+                @if (assessment is not null && assessment.ApplicationId == current.Applicant.ApplicationId)
+                {
+                    @* US-5.2: why the applicant is relevant or not *@
+                    <div class="match-why">
+                        <h4>Begrundelse</h4>
+                        <div class="competences">
+                            @if (assessment.Requirements.Count == 0)
+                            {
+                                <span class="met">✓ Vagten har ingen kompetencekrav</span>
+                            }
+                            @foreach (var r in assessment.Requirements)
+                            {
+                                <span class="@(r.Met ? "met" : "missing")">@(r.Met ? "✓" : "✗") @r.Competence</span>
+                            }
+                            <span class="@(assessment.AvailableForWholeShift ? "met" : "missing")">
+                                @(assessment.AvailableForWholeShift ? "✓" : "✗") Tilgængelig hele vagten
+                            </span>
+                        </div>
+                        @if (!current.Applicant.Relevant)
+                        {
+                            <p class="match-note">Du kan stadig vælge ansøgeren. Den endelige beslutning er din (D6).</p>
+                        }
+                    </div>
+                }
+
+                <p class="match-counter">@(position + 1) af @queue.Count</p>
+            </div>
+
+            <div class="match-buttons">
+                <button class="match-button nope" title="Afvis (←)" data-test="nope" disabled="@busy" @onclick="Nope">✗</button>
+                <button class="match-button like" title="Godkend (→)" data-test="like" disabled="@busy" @onclick="Like">♥</button>
+            </div>
+            <p class="match-hint">✗ afviser ansøgningen · ♥ godkender og giver vikaren vagten · du kan også bruge piletasterne</p>
+        }
+
+        @if (toast is not null)
+        {
+            <div class="match-toast" data-test="toast">@toast</div>
+        }
+    </section>
+
+    <aside class="match-side">
+        <section class="dashboard-section">
+            <div class="section-header"><h2>💚 Matches</h2></div>
+            @if (matches.Count == 0)
+            {
+                <p class="loading">Ingen matches endnu. Når du godkender en ansøger, står vagten her.</p>
+            }
+            @foreach (var (shift, name) in matches)
+            {
+                <div class="shift-row" data-test="match-row">
+                    <div>
+                        <strong>@name</strong>
+                        <p>@shift.Description · @Format.DateAndTime(shift.Start, shift.End)</p>
+                    </div>
+                    <span class="status approved">Match</span>
+                </div>
+            }
+        </section>
+
+        <section class="dashboard-section">
+            <div class="section-header"><h2>📋 Ledige vagter</h2></div>
+            @foreach (var s in openShifts)
+            {
+                <div class="shift-row">
+                    <div>
+                        <strong>@s.Description</strong>
+                        <p>@Format.DateAndTime(s.Start, s.End) · @s.ApplicationCount ansøgere</p>
+                    </div>
+                    <a class="status open" href="/employer/shifts/@s.Id/applicants">Se</a>
+                </div>
+            }
+        </section>
+    </aside>
+</div>
+
+@if (match is not null)
+{
+    <div class="match-overlay" data-test="its-a-match" @onclick="() => match = null">
+        <div class="match-overlay-card">
+            <div class="match-overlay-heart">💚</div>
+            <h2>Det er et match!</h2>
+            <p><strong>@match.Value.Name</strong> har fået vagten <strong>@match.Value.Shift</strong>.</p>
+            @if (match.Value.Rejected > 0)
+            {
+                <p>De @match.Value.Rejected andre ansøgere til vagten har fået besked om, at de ikke blev valgt.</p>
+            }
+            <button class="primary-button">Videre</button>
+        </div>
+    </div>
+}
+
+@code {
+    private record Card(OwnShift Shift, Applicant Applicant);
+
+    private List<Card>? queue;
+    private Card? current;
+    private Assessment? assessment;
+    private int position;
+    private List<OwnShift> openShifts = [];
+    private List<(OwnShift Shift, string Name)> matches = [];
+    private (string Name, string Shift, int Rejected)? match;
+    private string animation = "";
+    private string? toast;
+    private bool busy;
+    private string? error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        error = null;
+        try
+        {
+            var shifts = await ShiftClient.GetOwnShiftsAsync();
+            openShifts = shifts.Where(s => s.Status == "OPEN").ToList();
+            var cards = new List<Card>();
+            matches = [];
+            foreach (var s in shifts.Where(s => s.ApplicationCount > 0))
+            {
+                var applicants = await ApplicationClient.GetApplicantsAsync(s.Id);
+                if (s.Status == "OPEN")
+                {
+                    cards.AddRange(applicants.Applicants.Where(a => a.Status == "PENDING").Select(a => new Card(s, a)));
+                }
+                var approved = applicants.Applicants.FirstOrDefault(a => a.Status == "APPROVED");
+                if (approved is not null)
+                {
+                    matches.Add((s, approved.Substitute.Name));
+                }
+            }
+            // relevant applicants first (FR-15), then the shifts that start soonest
+            queue = cards.OrderByDescending(c => c.Applicant.Relevant).ThenBy(c => c.Shift.Start).ToList();
+            position = 0;
+            await ShowCurrent();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            queue ??= [];
+        }
+    }
+
+    private async Task ShowCurrent()
+    {
+        // skip cards whose shift was assigned in the meantime
+        while (queue is not null && position < queue.Count && matches.Any(m => m.Shift.Id == queue[position].Shift.Id))
+        {
+            position++;
+        }
+        current = queue is not null && position < queue.Count ? queue[position] : null;
+        assessment = null;
+        if (current is not null)
+        {
+            try
+            {
+                assessment = await ApplicationClient.GetAssessmentAsync(current.Applicant.ApplicationId);
+            }
+            catch (ApiException e)
+            {
+                error = e.Message;
+            }
+        }
+    }
+
+    // ♥: approval assigns the shift, and the other pending applicants are rejected (US-5.3).
+    // The logic server rejects the approval if the substitute has got an overlapping shift in the meantime.
+    private async Task Like()
+    {
+        if (current is null || busy) return;
+        var card = current;
+        await Swipe("swipe-right", async () =>
+        {
+            try
+            {
+                var result = await ApplicationClient.ApproveApplicationAsync(card.Applicant.ApplicationId);
+                match = (card.Applicant.Substitute.Name, card.Shift.Description, result.RejectedCount);
+                matches.Insert(0, (card.Shift, card.Applicant.Substitute.Name));
+                openShifts.RemoveAll(s => s.Id == card.Shift.Id);
+            }
+            catch (ApiException e)
+            {
+                ShowToast(e.Message);
+            }
+        });
+    }
+
+    // ✗: the application is rejected, and the shift stays open (US-5.4)
+    private async Task Nope()
+    {
+        if (current is null || busy) return;
+        var card = current;
+        await Swipe("swipe-left", async () =>
+        {
+            try
+            {
+                await ApplicationClient.RejectApplicationAsync(card.Applicant.ApplicationId);
+                ShowToast($"✗ {card.Applicant.Substitute.Name} er afvist til {card.Shift.Description}.");
+            }
+            catch (ApiException e)
+            {
+                ShowToast(e.Message);
+            }
+        });
+    }
+
+    private async Task Swipe(string direction, Func<Task> action)
+    {
+        busy = true;
+        animation = direction;
+        StateHasChanged();
+        await Task.Delay(300);
+        await action();
+        animation = "";
+        position++;
+        await ShowCurrent();
+        busy = false;
+    }
+
+    private async Task Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "ArrowRight") await Like();
+        if (e.Key == "ArrowLeft") await Nope();
+    }
+
+    private void ShowToast(string text)
+    {
+        toast = text;
+        StateHasChanged();
+        _ = Task.Delay(3500).ContinueWith(_ => InvokeAsync(() => { toast = null; StateHasChanged(); }));
+    }
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0])));
+}

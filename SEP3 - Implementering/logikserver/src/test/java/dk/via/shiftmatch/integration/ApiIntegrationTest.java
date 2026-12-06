@@ -173,6 +173,59 @@ class ApiIntegrationTest {
         assertThat(applicants.findValuesAsText("status")).containsExactlyInAnyOrder("APPROVED", "REJECTED");
     }
 
+    @Test
+    @DisplayName("FR-19 to FR-21: notifications, calendar and messages after a match, stored in PostgreSQL")
+    void messagesAfterMatch() throws Exception {
+        String school = account("EMPLOYER");
+        String anna = account("SUBSTITUTE");
+        String bo = account("SUBSTITUTE");
+        long shiftId = createShift(school, 8, 12, "Musik i 3.a", List.of());
+        long annasApplication = post("/api/shifts/" + shiftId + "/applications", anna, Map.of(), 201).get("id").asLong();
+        post("/api/shifts/" + shiftId + "/applications", bo, Map.of(), 201);
+
+        // the school is told about both applicants
+        JsonNode schoolNotes = get("/api/notifications", school, 200);
+        assertThat(schoolNotes.get("unreadCount").asInt()).isEqualTo(2);
+        assertThat(schoolNotes.get("notifications").get(0).get("text").asText()).contains("har ansøgt om vagten Musik i 3.a");
+        assertThat(schoolNotes.get("notifications").get(0).get("type").asText()).isEqualTo("APPLIED");
+
+        // no messages before the shift is assigned
+        error(post("/api/shifts/" + shiftId + "/messages", school, Map.of("text", "Hej"), 409), "SHIFT_NOT_ASSIGNED");
+
+        post("/api/applications/" + annasApplication + "/approval", school, Map.of(), 200);
+        assertThat(get("/api/notifications", anna, 200).get("notifications").get(0).get("text").asText()).contains("Det er et match!");
+        assertThat(get("/api/notifications", bo, 200).get("notifications").get(0).get("text").asText()).contains("givet til en anden");
+
+        // the school writes, Anna is notified and answers, Bo cannot read the messages (DD4)
+        post("/api/shifts/" + shiftId + "/messages", school, Map.of("text", "Klassen øver til julekoncerten."), 201);
+        assertThat(get("/api/notifications", anna, 200).get("unreadCount").asInt()).isEqualTo(2);
+        JsonNode conversation = get("/api/shifts/" + shiftId + "/messages", anna, 200);
+        assertThat(conversation.get("messages")).hasSize(1);
+        assertThat(conversation.get("messages").get(0).get("mine").asBoolean()).isFalse();
+        assertThat(get("/api/notifications", anna, 200).get("unreadCount").asInt()).isZero(); // read by opening the messages
+        post("/api/shifts/" + shiftId + "/messages", anna, Map.of("text", "Super, jeg tager guitaren med."), 201);
+        error(get("/api/shifts/" + shiftId + "/messages", bo, 404), "NOT_FOUND");
+
+        // the calendar shows the assigned shift with the substitute's name and two messages
+        JsonNode schoolCalendar = get("/api/calendar", school, 200);
+        assertThat(schoolCalendar.get(0).get("status").asText()).isEqualTo("ASSIGNED");
+        assertThat(schoolCalendar.get(0).get("substitute").asText()).startsWith("SUBSTITUTE");
+        assertThat(schoolCalendar.get(0).get("messageCount").asInt()).isEqualTo(2);
+        assertThat(get("/api/calendar", anna, 200).get(0).get("shiftId").asLong()).isEqualTo(shiftId);
+        assertThat(get("/api/calendar", bo, 200)).isEmpty(); // Bo's application was rejected
+
+        // the list of conversations, for both parties
+        JsonNode schoolConversations = get("/api/conversations", school, 200);
+        assertThat(schoolConversations).hasSize(1);
+        assertThat(schoolConversations.get(0).get("lastMessage").asText()).isEqualTo("Super, jeg tager guitaren med.");
+        assertThat(schoolConversations.get(0).get("unreadCount").asInt()).isEqualTo(1);
+        assertThat(get("/api/conversations", anna, 200).get(0).get("lastMine").asBoolean()).isTrue();
+        assertThat(get("/api/conversations", bo, 200)).isEmpty();
+
+        post("/api/notifications/read", school, Map.of(), 204);
+        assertThat(get("/api/notifications", school, 200).get("unreadCount").asInt()).isZero();
+    }
+
     // ---------- helpers
 
     private int approve(String token, long applicationId) throws Exception {

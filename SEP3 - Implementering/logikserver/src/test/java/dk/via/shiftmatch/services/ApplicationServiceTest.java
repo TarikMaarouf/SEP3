@@ -25,6 +25,8 @@ import java.util.Optional;
 import static dk.via.shiftmatch.TestData.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 // Unit tests of the rules in UC-7 and UC-9. The database and the matching server are replaced by mocks.
@@ -35,6 +37,7 @@ class ApplicationServiceTest {
     @Mock ShiftRepository shifts;
     @Mock UserRepository users;
     @Mock MatchingClient matching;
+    @Mock NotificationService notifications;
     ApplicationService service;
 
     Employer school = employer(1);
@@ -44,7 +47,7 @@ class ApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ApplicationService(applications, shifts, users, matching, Clock.fixed(NOW.toInstant(), NOW.getOffset()));
+        service = new ApplicationService(applications, shifts, users, matching, notifications, Clock.fixed(NOW.toInstant(), NOW.getOffset()));
         when(shifts.findById(10L)).thenReturn(Optional.of(shift));
         when(users.findSubstitute(2L)).thenReturn(Optional.of(anna));
         when(applications.saveAndFlush(any())).thenAnswer(i -> withId(i.getArgument(0), 99));
@@ -56,6 +59,7 @@ class ApplicationServiceTest {
         ApplicationDtos.Application result = service.applyForShift(2, 10);
         assertThat(result.status()).isEqualTo("PENDING");
         verify(applications).saveAndFlush(any(Application.class));
+        verify(notifications).notify(school, shift, NotificationType.APPLIED, "Anna har ansøgt om vagten Vagt 10."); // FR-20
     }
 
     @Test
@@ -132,6 +136,30 @@ class ApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("FR-20: on approval the chosen substitute is told it is a match, and the rejected applicant is told too")
+    void approveNotifies() {
+        Application annasApplication = application(1, anna, shift);
+        application(2, bo, shift);
+        when(applications.findById(1L)).thenReturn(Optional.of(annasApplication));
+
+        service.approveApplication(1, 1);
+
+        verify(notifications).notify(eq(anna), eq(shift), eq(NotificationType.APPROVED), contains("Du har fået vagten Vagt 10"));
+        verify(notifications).notify(eq(bo), eq(shift), eq(NotificationType.REJECTED), contains("givet til en anden"));
+        verify(notifications, times(2)).notify(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("FR-20: nobody is notified when the approval fails")
+    void failedApprovalDoesNotNotify() {
+        Application rejected = application(1, anna, shift);
+        rejected.reject();
+        when(applications.findById(1L)).thenReturn(Optional.of(rejected));
+        assertCode(() -> service.approveApplication(1, 1), ErrorCode.APPLICATION_NOT_PENDING);
+        verifyNoInteractions(notifications);
+    }
+
+    @Test
     @DisplayName("US-5.3 AK3: approval is rejected if the applicant has meanwhile been assigned an overlapping shift")
     void approveOverlap() {
         Application annasApplication = application(1, anna, shift);
@@ -161,6 +189,7 @@ class ApplicationServiceTest {
         when(applications.findById(1L)).thenReturn(Optional.of(annasApplication));
         assertThat(service.rejectApplication(1, 1).status()).isEqualTo("REJECTED");
         assertThat(shift.getStatus()).isEqualTo(ShiftStatus.OPEN);
+        verify(notifications).notify(eq(anna), eq(shift), eq(NotificationType.REJECTED), contains("blev afvist"));
     }
 
     @Test

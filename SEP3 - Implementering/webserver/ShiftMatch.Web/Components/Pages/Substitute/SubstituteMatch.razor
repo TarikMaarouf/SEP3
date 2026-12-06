@@ -1,0 +1,311 @@
+@page "/substitute/match"
+@layout SubstituteLayout
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@inject ShiftClient ShiftClient
+@inject ApplicationClient ApplicationClient
+@inject LoginState LoginState
+@inject ProtectedLocalStorage Storage
+
+@* Match in the style of a dating app, built on the existing system operations:
+   the cards are the open shifts that fit the substitute (getOpenShifts with suitableOnly, D1, D2),
+   ♥ is applyForShift, and ✗ only hides the shift for this substitute in this browser.
+   It is a match when the school also says yes (approveApplication). *@
+<PageTitle>Match - ShiftMatch</PageTitle>
+
+<PageHeader Title="Match" Subtitle="Vagter, der passer til dine kompetencer og din tilgængelighed"/>
+<ErrorMessage Text="@error"/>
+
+<div class="match-layout">
+    <section class="match-stage" tabindex="0" @onkeydown="Key" data-test="match-stage">
+        @if (queue is null)
+        {
+            <p class="loading">Finder vagter, der passer til dig …</p>
+        }
+        else if (current is null)
+        {
+            <div class="match-empty" data-test="no-more">
+                <div class="match-empty-icon">✓</div>
+                <h2>Ikke flere vagter lige nu</h2>
+                <p>Du har set alle ledige vagter, der passer til din profil. Tilføj flere kompetencer eller mere tilgængelighed for at få flere forslag.</p>
+                @if (skipped.Count > 0)
+                {
+                    <button class="secondary-button" @onclick="ResetSkipped">Vis de @skipped.Count vagter, du sprang over</button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="match-card @animation" data-test="match-card">
+                <div class="match-card-top">
+                    <div class="match-avatar">@Initials(current.Employer)</div>
+                    <div>
+                        <span class="match-employer">@current.Employer</span>
+                        <h2 data-test="match-title">@current.Description</h2>
+                    </div>
+                </div>
+
+                <div class="match-facts">
+                    <div><span>Dato</span><strong>@Format.DateWithYear(current.Start)</strong></div>
+                    <div><span>Tidspunkt</span><strong>@Format.Time(current.Start, current.End)</strong></div>
+                </div>
+
+                @if (details is not null && details.Id == current.Id)
+                {
+                    <div class="match-why">
+                        <h4>Derfor passer vagten til dig</h4>
+                        <div class="competences">
+                            @if (details.Requirements.Count == 0)
+                            {
+                                <span class="met">✓ Ingen kompetencekrav</span>
+                            }
+                            @foreach (var r in details.Requirements)
+                            {
+                                <span class="@(r.Met ? "met" : "missing")">@(r.Met ? "✓" : "✗") @r.Competence</span>
+                            }
+                            <span class="@(details.AvailableForWholeShift ? "met" : "missing")">
+                                @(details.AvailableForWholeShift ? "✓" : "✗") Tilgængelig hele vagten
+                            </span>
+                        </div>
+                    </div>
+                }
+
+                <p class="match-counter">@(position + 1) af @queue.Count</p>
+            </div>
+
+            <div class="match-buttons">
+                <button class="match-button nope" title="Spring over (←)" data-test="nope" disabled="@busy" @onclick="Nope">✗</button>
+                <button class="match-button like" title="Ansøg (→)" data-test="like" disabled="@busy" @onclick="Like">♥</button>
+            </div>
+            <p class="match-hint">✗ springer vagten over · ♥ ansøger om vagten · du kan også bruge piletasterne</p>
+        }
+
+        @if (toast is not null)
+        {
+            <div class="match-toast" data-test="toast">@toast</div>
+        }
+    </section>
+
+    <aside class="match-side">
+        <section class="dashboard-section">
+            <div class="section-header"><h2>💚 Matches</h2></div>
+            @if (matches.Count == 0)
+            {
+                <p class="loading">Ingen matches endnu. Når en skole godkender din ansøgning, står vagten her.</p>
+            }
+            @foreach (var a in matches)
+            {
+                <div class="shift-row" data-test="match-row">
+                    <div>
+                        <strong>@a.Shift.Description</strong>
+                        <p>@Format.DateAndTime(a.Shift.Start, a.Shift.End) · @a.Shift.Employer</p>
+                    </div>
+                    <span class="status approved">Match</span>
+                </div>
+            }
+        </section>
+
+        <section class="dashboard-section">
+            <div class="section-header"><h2>⏳ Venter på skolen</h2></div>
+            @if (waiting.Count == 0)
+            {
+                <p class="loading">Du venter ikke på svar på nogen ansøgninger.</p>
+            }
+            @foreach (var a in waiting)
+            {
+                <div class="shift-row" data-test="waiting-row">
+                    <div>
+                        <strong>@a.Shift.Description</strong>
+                        <p>@Format.DateAndTime(a.Shift.Start, a.Shift.End) · @a.Shift.Employer</p>
+                    </div>
+                    <span class="status waiting">Afventer</span>
+                </div>
+            }
+        </section>
+    </aside>
+</div>
+
+@if (newMatches.Count > 0)
+{
+    <div class="match-overlay" data-test="its-a-match" @onclick="CloseOverlay">
+        <div class="match-overlay-card">
+            <div class="match-overlay-heart">💚</div>
+            <h2>Det er et match!</h2>
+            @foreach (var a in newMatches)
+            {
+                <p><strong>@a.Shift.Employer</strong> har valgt dig til <strong>@a.Shift.Description</strong> @Format.DateAndTime(a.Shift.Start, a.Shift.End).</p>
+            }
+            <button class="primary-button">Fedt!</button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Shift>? queue;
+    private Shift? current;
+    private ShiftDetails? details;
+    private int position;
+    private List<Application> matches = [];
+    private List<Application> waiting = [];
+    private List<Application> newMatches = [];
+    private HashSet<long> skipped = [];
+    private HashSet<long> seenMatches = [];
+    private string animation = "";
+    private string? toast;
+    private bool busy;
+    private string? error;
+
+    private string SkippedKey => $"match-skipped-{LoginState.User?.Id}";
+    private string SeenKey => $"match-seen-{LoginState.User?.Id}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        skipped = await Read(SkippedKey);
+        seenMatches = await Read(SeenKey);
+        await Load();
+        // Matches the substitute has not seen yet are shown as "Det er et match!"
+        newMatches = matches.Where(a => !seenMatches.Contains(a.Id)).ToList();
+    }
+
+    private async Task Load()
+    {
+        error = null;
+        try
+        {
+            var own = await ApplicationClient.GetOwnApplicationsAsync();
+            var applied = own.Applications.Select(a => a.Shift.Id).ToHashSet();
+            matches = own.Applications.Where(a => a.Status == "APPROVED").ToList();
+            waiting = own.Applications.Where(a => a.Status == "PENDING").ToList();
+            var suitable = await ShiftClient.GetOpenShiftsAsync(true);
+            queue = suitable.Where(s => !applied.Contains(s.Id) && !skipped.Contains(s.Id)).ToList();
+            position = 0;
+            await ShowCurrent();
+        }
+        catch (ApiException e)
+        {
+            error = e.Message;
+            queue ??= [];
+        }
+    }
+
+    private async Task ShowCurrent()
+    {
+        current = queue is not null && position < queue.Count ? queue[position] : null;
+        details = null;
+        if (current is not null)
+        {
+            try
+            {
+                details = await ShiftClient.GetShiftDetailsAsync(current.Id);
+            }
+            catch (ApiException e)
+            {
+                error = e.Message;
+            }
+        }
+    }
+
+    // ♥: the substitute applies for the shift (UC-7). The logic server still checks overlap and status.
+    private async Task Like()
+    {
+        if (current is null || busy) return;
+        var shift = current;
+        await Swipe("swipe-right", async () =>
+        {
+            try
+            {
+                await ApplicationClient.ApplyForShiftAsync(shift.Id);
+                await ShowToast($"♥ Du har ansøgt om {shift.Description}. Nu venter vi på {shift.Employer}.");
+                waiting.Add(new Application(0, "PENDING", shift));
+            }
+            catch (ApiException e)
+            {
+                // e.g. the shift overlaps an assigned shift or was just given to someone else.
+                // It is hidden like a skipped shift, so the same card does not come back.
+                await ShowToast(e.Message);
+                skipped.Add(shift.Id);
+                await Write(SkippedKey, skipped);
+            }
+        });
+    }
+
+    // ✗: the shift is only hidden for this substitute. No data is sent to the school.
+    private async Task Nope()
+    {
+        if (current is null || busy) return;
+        var shift = current;
+        await Swipe("swipe-left", async () =>
+        {
+            skipped.Add(shift.Id);
+            await Write(SkippedKey, skipped);
+        });
+    }
+
+    private async Task Swipe(string direction, Func<Task> action)
+    {
+        busy = true;
+        animation = direction;
+        StateHasChanged();
+        await Task.Delay(300);
+        await action();
+        animation = "";
+        position++;
+        await ShowCurrent();
+        busy = false;
+    }
+
+    private async Task Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "ArrowRight") await Like();
+        if (e.Key == "ArrowLeft") await Nope();
+    }
+
+    private async Task ResetSkipped()
+    {
+        skipped.Clear();
+        await Write(SkippedKey, skipped);
+        await Load();
+    }
+
+    private async Task CloseOverlay()
+    {
+        foreach (var a in newMatches) seenMatches.Add(a.Id);
+        newMatches = [];
+        await Write(SeenKey, seenMatches);
+    }
+
+    private async Task ShowToast(string text)
+    {
+        toast = text;
+        StateHasChanged();
+        _ = Task.Delay(3500).ContinueWith(_ => InvokeAsync(() => { toast = null; StateHasChanged(); }));
+        await Task.CompletedTask;
+    }
+
+    private async Task<HashSet<long>> Read(string key)
+    {
+        try
+        {
+            var stored = await Storage.GetAsync<long[]>(key);
+            return stored.Success && stored.Value is not null ? stored.Value.ToHashSet() : [];
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    private async Task Write(string key, HashSet<long> ids)
+    {
+        try
+        {
+            await Storage.SetAsync(key, ids.ToArray());
+        }
+        catch (Exception)
+        {
+            // the browser storage is only a convenience; the page works without it
+        }
+    }
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpper(w[0])));
+}

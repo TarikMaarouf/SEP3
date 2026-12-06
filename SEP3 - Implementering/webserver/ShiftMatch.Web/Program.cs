@@ -19,6 +19,8 @@ builder.Services.AddHttpClient<AccountClient>(http => http.BaseAddress = logicSe
 builder.Services.AddHttpClient<ProfileClient>(http => http.BaseAddress = logicServer);
 builder.Services.AddHttpClient<ShiftClient>(http => http.BaseAddress = logicServer);
 builder.Services.AddHttpClient<ApplicationClient>(http => http.BaseAddress = logicServer);
+builder.Services.AddHttpClient<MessageClient>(http => http.BaseAddress = logicServer);
+builder.Services.AddScoped<UnreadMessages>();
 
 var app = builder.Build();
 
