@@ -5,7 +5,6 @@
   grid-template-columns: 65% 35%;
 }
 
-
 /* =========================
    VENSTRE SIDE
    ========================= */
@@ -15,11 +14,8 @@
   min-height: 100vh;
 
   background-image:
-      linear-gradient(
-          rgba(5, 25, 55, 0.55),
-          rgba(5, 25, 55, 0.55)
-      ),
-      url('/images/HomePage-ShiftMatch.png');
+    linear-gradient(rgba(5, 25, 55, 0.55), rgba(5, 25, 55, 0.55)),
+    url("/images/HomePage-ShiftMatch.png");
 
   background-size: cover;
   background-position: 86% center;
@@ -47,7 +43,6 @@
   line-height: 1.6;
   margin-top: 0;
 }
-
 
 /* =========================
    BRAND / LOGO
@@ -100,7 +95,6 @@
   color: #8b95a3;
   margin: 4px 0 28px;
 }
-
 
 /* =========================
    KALENDER-IKON
@@ -159,13 +153,12 @@
   background: #0b7cff;
 
   box-shadow:
-      6px 0 0 #0b7cff,
-      12px 0 0 #0b7cff,
-      0 6px 0 #0b7cff,
-      6px 6px 0 #0b7cff,
-      12px 6px 0 #0b7cff;
+    6px 0 0 #0b7cff,
+    12px 0 0 #0b7cff,
+    0 6px 0 #0b7cff,
+    6px 6px 0 #0b7cff,
+    12px 6px 0 #0b7cff;
 }
-
 
 /* =========================
    FEATURES
@@ -211,7 +204,6 @@
   font-size: 12px;
   color: #d7e0ea;
 }
-
 
 /* =========================
    QUOTE BOX
@@ -262,7 +254,6 @@
   background: #1da1ff;
 }
 
-
 /* =========================
    HØJRE SIDE
    ========================= */
@@ -281,7 +272,6 @@
   box-sizing: border-box;
 }
 
-
 /* =========================
    REGISTER CARD
    ========================= */
@@ -296,8 +286,7 @@
 
   background: white;
 
-  box-shadow:
-      0 20px 50px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
 
   box-sizing: border-box;
 }
@@ -336,7 +325,6 @@
   box-sizing: border-box;
 }
 
-
 /* =========================
    TERMS
    ========================= */
@@ -355,7 +343,6 @@
   color: #086cf0;
   text-decoration: none;
 }
-
 
 /* =========================
    KNAP
@@ -376,7 +363,6 @@
 
   cursor: pointer;
 }
-
 
 /* =========================
    LOGIN LINK
