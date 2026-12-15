@@ -5,6 +5,21 @@ namespace ShiftMatch.Web.Services;
 // Shows dates, times and statuses in Danish, as in the design (e.g. "8. oktober · 08:00 - 16:00")
 public static class Format
 {
+    // The assessment of an applicant. null means that the matching server did not respond (NFR-07).
+    public static string Relevance(bool? relevant) => relevant switch
+    {
+        true => "Relevant",
+        false => "Ikke relevant",
+        null => "Ikke vurderet"
+    };
+
+    public static string RelevanceClass(bool? relevant) => relevant switch
+    {
+        true => "approved",
+        false => "not-relevant",
+        null => "waiting"
+    };
+
     private static readonly CultureInfo Danish = CultureInfo.GetCultureInfo("da-DK");
 
     public static string Date(DateTimeOffset time) => time.ToLocalTime().ToString("d. MMMM", Danish);

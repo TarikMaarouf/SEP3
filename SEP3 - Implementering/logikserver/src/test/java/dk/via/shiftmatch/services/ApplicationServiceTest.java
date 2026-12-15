@@ -4,6 +4,7 @@ import dk.via.shiftmatch.dto.ApplicationDtos;
 import dk.via.shiftmatch.entities.*;
 import dk.via.shiftmatch.exceptions.ApiException;
 import dk.via.shiftmatch.exceptions.ErrorCode;
+import dk.via.shiftmatch.exceptions.MatchingUnavailableException;
 import dk.via.shiftmatch.matching.Assessment;
 import dk.via.shiftmatch.matching.MatchingClient;
 import dk.via.shiftmatch.repositories.ApplicationRepository;
@@ -111,6 +112,24 @@ class ApplicationServiceTest {
         assertThat(result.applicants()).extracting(a -> a.substitute().name()).containsExactly("Anna", "Bo");
         assertThat(result.applicants()).extracting(ApplicationDtos.Applicant::relevant).containsExactly(true, false);
         assertThat(result.noneRelevant()).isFalse();
+        assertThat(result.assessed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("NFR-07: if the matching server does not respond, the applicants are shown without an assessment and can be approved")
+    void applicantsWithoutMatching() {
+        application(1, bo, shift);
+        Application annasApplication = application(2, anna, shift);
+        when(matching.assessApplicants(any(), any())).thenThrow(new MatchingUnavailableException(null));
+        when(applications.findById(2L)).thenReturn(Optional.of(annasApplication));
+
+        ApplicationDtos.Applicants result = service.getApplicants(1, 10);
+
+        assertThat(result.assessed()).isFalse();
+        assertThat(result.noneRelevant()).isFalse(); // unknown is not the same as none
+        assertThat(result.applicants()).extracting(a -> a.substitute().name()).containsExactly("Anna", "Bo");
+        assertThat(result.applicants()).extracting(ApplicationDtos.Applicant::relevant).containsOnlyNulls();
+        assertThat(service.approveApplication(1, 2).applicationStatus()).isEqualTo("APPROVED");
     }
 
     @Test

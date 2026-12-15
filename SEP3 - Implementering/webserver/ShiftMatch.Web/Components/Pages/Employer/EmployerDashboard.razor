@@ -36,7 +36,7 @@ else
             <span class="stat-body">
                 <span class="stat-label">Nye ansøgninger</span>
                 <strong data-test="application-count">@(pending?.Count.ToString() ?? "…")</strong>
-                <small>@(pending is null ? "Vurderes …" : $"{pending.Count(p => p.Applicant.Relevant)} relevante")</small>
+                <small>@(pending is null ? "Vurderes …" : pending.Any(p => p.Applicant.Relevant is null) ? "Ikke vurderet" : $"{pending.Count(p => p.Applicant.Relevant == true)} relevante")</small>
             </span>
             <Icon Name="chevron-right" Class="stat-chevron"/>
         </a>
@@ -118,9 +118,13 @@ else
                             <strong>@applicant.Substitute.Name</strong>
                             <small>@shift.Description · @Format.Date(shift.Start)</small>
                         </span>
-                        @if (applicant.Relevant)
+                        @if (applicant.Relevant == true)
                         {
                             <span class="pill green"><Icon Name="check" Size="14"/> Relevant</span>
+                        }
+                        else if (applicant.Relevant is null)
+                        {
+                            <span class="pill">Ikke vurderet</span>
                         }
                         else
                         {
@@ -209,10 +213,15 @@ else
         var result = new List<(OwnShift, Applicant)>();
         try
         {
-            foreach (var s in shifts!.Where(s => s.Status == "OPEN" && s.ApplicationCount > 0 && s.Start > DateTimeOffset.Now)
-                         .OrderBy(s => s.Start))
+            // fetched at the same time, so the panel waits at most 3 seconds if the matching server hangs (B9)
+            var open = shifts!.Where(s => s.Status == "OPEN" && s.ApplicationCount > 0 && s.Start > DateTimeOffset.Now).ToList();
+            var responses = await Task.WhenAll(open.Select(s => ApplicationClient.GetApplicantsAsync(s.Id)));
+            foreach (var (s, applicants) in open.Zip(responses))
             {
-                var applicants = await ApplicationClient.GetApplicantsAsync(s.Id);
+                if (!applicants.Assessed)
+                {
+                    matchingError = ApplicantsResponse.NotAssessedMessage;
+                }
                 result.AddRange(applicants.Applicants.Where(a => a.Status == "PENDING").Select(a => (s, a)));
             }
         }

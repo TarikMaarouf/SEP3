@@ -24,10 +24,19 @@
 }
 else if (applicants.Applicants.Count == 0)
 {
-    <div class="empty" data-test="empty">Der er ingen ansøgere til vagten endnu.</div>
+    @* after an error it is not known whether there are applicants, so only the error is shown *@
+    if (error is null)
+    {
+        <div class="empty" data-test="empty">Der er ingen ansøgere til vagten endnu.</div>
+    }
 }
 else
 {
+    @if (!applicants.Assessed)
+    {
+        @* NFR-07: the matching server does not respond, but the employer can still decide *@
+        <div class="alert alert-warning" data-test="not-assessed">@ApplicantsResponse.NotAssessedMessage</div>
+    }
     @if (applicants.NoneRelevant)
     {
         @* US-5.1 AK3 *@
@@ -39,23 +48,26 @@ else
     <div class="application-list">
         @foreach (var a in applicants.Applicants)
         {
-            <div class="applicant-card @(a.Relevant ? "relevant" : "")" data-test="applicant">
+            <div class="applicant-card @(a.Relevant == true ? "relevant" : "")" data-test="applicant">
                 <div class="applicant-top">
                     <div>
                         <h3>@a.Substitute.Name</h3>
                         <div class="badges">
                             @* US-5.1 AK1 and AK2: relevant applicants first, the others are still shown (D6) *@
-                            <span class="status @(a.Relevant ? "approved" : "not-relevant")" data-test="relevance">
-                                @(a.Relevant ? "Relevant" : "Ikke relevant")
+                            <span class="status @Format.RelevanceClass(a.Relevant)" data-test="relevance">
+                                @Format.Relevance(a.Relevant)
                             </span>
                             <span class="status @Format.StatusClass(a.Status)" data-test="status">@Format.Status(a.Status)</span>
                         </div>
                     </div>
 
                     <div class="card-actions">
-                        <button class="secondary-button" data-test="assessment-button" @onclick="() => ShowAssessment(a)">
-                            @(assessments.ContainsKey(a.ApplicationId) ? "Skjul begrundelse" : "Se begrundelse")
-                        </button>
+                        @if (a.Relevant is not null)
+                        {
+                            <button class="secondary-button" data-test="assessment-button" @onclick="() => ShowAssessment(a)">
+                                @(assessments.ContainsKey(a.ApplicationId) ? "Skjul begrundelse" : "Se begrundelse")
+                            </button>
+                        }
                         @if (a.Status == "PENDING" && shift?.Status == "OPEN")
                         {
                             <button class="primary-button" data-test="approve" disabled="@busy" @onclick="() => Approve(a)">Godkend</button>
@@ -117,7 +129,7 @@ else
         catch (ApiException e)
         {
             error = e.Message;
-            applicants ??= new ApplicantsResponse(false, []);
+            applicants ??= new ApplicantsResponse(true, false, []);
         }
     }
 

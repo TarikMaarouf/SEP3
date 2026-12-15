@@ -9,6 +9,7 @@ import dk.via.shiftmatch.entities.Shift;
 import dk.via.shiftmatch.entities.Substitute;
 import dk.via.shiftmatch.exceptions.ApiException;
 import dk.via.shiftmatch.exceptions.ErrorCode;
+import dk.via.shiftmatch.exceptions.MatchingUnavailableException;
 import dk.via.shiftmatch.matching.Assessment;
 import dk.via.shiftmatch.matching.MatchingClient;
 import dk.via.shiftmatch.repositories.ApplicationRepository;
@@ -82,25 +83,40 @@ public class ApplicationService {
     }
 
     // FR-15. UC-9 steps 1–3, shown in the sequence diagram in design document section 5.4.
+    // If the matching server does not respond, the applicants are still returned, but without an assessment,
+    // so the employer can still approve or reject them (NFR-07, D6).
     @Transactional(readOnly = true)
     public ApplicationDtos.Applicants getApplicants(long employerId, long shiftId) {
         Shift shift = ownShift(employerId, shiftId);
         List<Application> applications = shift.getApplications();
-        Map<Long, Assessment> assessments = applications.isEmpty() ? Map.of()
-                : matchingClient.assessApplicants(shift, applications.stream().map(Application::getSubstitute).toList()).stream()
-                .collect(Collectors.toMap(Assessment::substituteId, Function.identity()));
+        if (applications.isEmpty()) {
+            return new ApplicationDtos.Applicants(true, true, List.of());
+        }
+        Map<Long, Assessment> assessments;
+        try {
+            assessments = matchingClient.assessApplicants(shift, applications.stream().map(Application::getSubstitute).toList()).stream()
+                    .collect(Collectors.toMap(Assessment::substituteId, Function.identity()));
+        } catch (MatchingUnavailableException e) {
+            return new ApplicationDtos.Applicants(false, false, applications.stream()
+                    .map(a -> applicant(a, null))
+                    .sorted(Comparator.comparing(a -> a.substitute().name()))
+                    .toList());
+        }
 
         // relevant applicants are shown first, but the others are still shown (step 3, D6)
         List<ApplicationDtos.Applicant> applicants = applications.stream()
-                .map(a -> new ApplicationDtos.Applicant(a.getId(),
-                        new ApplicationDtos.SubstituteRef(a.getSubstitute().getId(), a.getSubstitute().getName()),
-                        a.getStatus().name(),
-                        assessments.get(a.getSubstitute().getId()).relevant()))
+                .map(a -> applicant(a, assessments.get(a.getSubstitute().getId()).relevant()))
                 .sorted(Comparator.comparing(ApplicationDtos.Applicant::relevant).reversed()
                         .thenComparing(a -> a.substitute().name()))
                 .toList();
         boolean noneRelevant = applicants.stream().noneMatch(ApplicationDtos.Applicant::relevant);
-        return new ApplicationDtos.Applicants(noneRelevant, applicants);
+        return new ApplicationDtos.Applicants(true, noneRelevant, applicants);
+    }
+
+    private static ApplicationDtos.Applicant applicant(Application a, Boolean relevant) {
+        return new ApplicationDtos.Applicant(a.getId(),
+                new ApplicationDtos.SubstituteRef(a.getSubstitute().getId(), a.getSubstitute().getName()),
+                a.getStatus().name(), relevant);
     }
 
     // FR-16. Which requirements the applicant meets, and whether the availability covers the shift (US-5.2).

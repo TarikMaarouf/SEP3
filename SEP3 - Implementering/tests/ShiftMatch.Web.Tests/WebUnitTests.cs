@@ -55,6 +55,24 @@ public class WebUnitTests
     }
 
     [Fact]
+    public async Task NFR_07_applicants_without_an_assessment_are_read_and_shown_as_not_assessed()
+    {
+        var handler = new FakeHandler(HttpStatusCode.OK, new
+        {
+            assessed = false,
+            noneRelevant = false,
+            applicants = new[] { new { applicationId = 5, substitute = new { id = 2, name = "Anna" }, status = "PENDING", relevant = (bool?)null } }
+        });
+        var client = new ApplicationClient(new HttpClient(handler) { BaseAddress = new Uri("http://logic/") }, LoginState());
+
+        var response = await client.GetApplicantsAsync(10);
+
+        Assert.False(response.Assessed);
+        Assert.Null(response.Applicants.Single().Relevant);
+        Assert.Equal("Ikke vurderet", Format.Relevance(response.Applicants.Single().Relevant));
+    }
+
+    [Fact]
     public async Task DD1_the_token_is_sent_in_the_Authorization_header_after_login()
     {
         var state = LoginState();

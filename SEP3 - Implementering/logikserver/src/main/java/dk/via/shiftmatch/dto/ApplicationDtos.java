@@ -16,11 +16,12 @@ public final class ApplicationDtos {
     public record SubstituteRef(long id, String name) {
     }
 
-    public record Applicant(long applicationId, SubstituteRef substitute, String status, boolean relevant) {
+    // relevant is null when the matching server does not respond, so the applicant is not assessed (NFR-07)
+    public record Applicant(long applicationId, SubstituteRef substitute, String status, Boolean relevant) {
     }
 
-    // Relevant applicants first (UC-9 step 3)
-    public record Applicants(boolean noneRelevant, List<Applicant> applicants) {
+    // Relevant applicants first (UC-9 step 3). assessed is false when the matching server does not respond.
+    public record Applicants(boolean assessed, boolean noneRelevant, List<Applicant> applicants) {
     }
 
     public record Assessment(long applicationId, List<ShiftDtos.Requirement> requirements,

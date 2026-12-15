@@ -36,8 +36,8 @@
                         <span class="match-employer">Ansøger til @current.Shift.Description</span>
                         <h2 data-test="match-title">@current.Applicant.Substitute.Name</h2>
                     </div>
-                    <span class="status @(current.Applicant.Relevant ? "approved" : "not-relevant") match-badge" data-test="relevance">
-                        @(current.Applicant.Relevant ? "Relevant" : "Ikke relevant")
+                    <span class="status @Format.RelevanceClass(current.Applicant.Relevant) match-badge" data-test="relevance">
+                        @Format.Relevance(current.Applicant.Relevant)
                     </span>
                 </div>
 
@@ -46,7 +46,14 @@
                     <div><span>Tidspunkt</span><strong>@Format.Time(current.Shift.Start, current.Shift.End)</strong></div>
                 </div>
 
-                @if (assessment is not null && assessment.ApplicationId == current.Applicant.ApplicationId)
+                @if (current.Applicant.Relevant is null)
+                {
+                    @* NFR-07: the matching server does not respond, but the employer can still decide *@
+                    <div class="match-why" data-test="not-assessed">
+                        <p class="match-note">@ApplicantsResponse.NotAssessedMessage</p>
+                    </div>
+                }
+                else if (assessment is not null && assessment.ApplicationId == current.Applicant.ApplicationId)
                 {
                     @* US-5.2: why the applicant is relevant or not *@
                     <div class="match-why">
@@ -64,7 +71,7 @@
                                 @(assessment.AvailableForWholeShift ? "✓" : "✗") Tilgængelig hele vagten
                             </span>
                         </div>
-                        @if (!current.Applicant.Relevant)
+                        @if (current.Applicant.Relevant == false)
                         {
                             <p class="match-note">Du kan stadig vælge ansøgeren. Den endelige beslutning er din (D6).</p>
                         }
@@ -164,9 +171,11 @@
             openShifts = shifts.Where(s => s.Status == "OPEN").ToList();
             var cards = new List<Card>();
             matches = [];
-            foreach (var s in shifts.Where(s => s.ApplicationCount > 0))
+            // fetched at the same time, so the page waits at most 3 seconds if the matching server hangs (B9)
+            var withApplicants = shifts.Where(s => s.ApplicationCount > 0).ToList();
+            var responses = await Task.WhenAll(withApplicants.Select(s => ApplicationClient.GetApplicantsAsync(s.Id)));
+            foreach (var (s, applicants) in withApplicants.Zip(responses))
             {
-                var applicants = await ApplicationClient.GetApplicantsAsync(s.Id);
                 if (s.Status == "OPEN")
                 {
                     cards.AddRange(applicants.Applicants.Where(a => a.Status == "PENDING").Select(a => new Card(s, a)));
@@ -198,7 +207,7 @@
         }
         current = queue is not null && position < queue.Count ? queue[position] : null;
         assessment = null;
-        if (current is not null)
+        if (current?.Applicant.Relevant is not null)
         {
             try
             {

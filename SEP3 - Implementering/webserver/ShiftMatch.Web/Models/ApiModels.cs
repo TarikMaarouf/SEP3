@@ -35,10 +35,14 @@ public record OwnApplications(List<Application> Applications, List<Shift> Upcomi
 
 public record SubstituteRef(long Id, string Name);
 
-public record Applicant(long ApplicationId, SubstituteRef Substitute, string Status, bool Relevant);
+// Relevant is null when the matching server does not respond, so the applicant is not assessed (NFR-07)
+public record Applicant(long ApplicationId, SubstituteRef Substitute, string Status, bool? Relevant);
 
 // Applicants in the contract. The class is called ApplicantsResponse, because a property in C# cannot have the same name as its class.
-public record ApplicantsResponse(bool NoneRelevant, List<Applicant> Applicants);
+public record ApplicantsResponse(bool Assessed, bool NoneRelevant, List<Applicant> Applicants)
+{
+    public const string NotAssessedMessage = "Vurderingen kan ikke foretages lige nu. Du kan stadig godkende eller afvise ansøgerne.";
+}
 
 public record Assessment(long ApplicationId, List<Requirement> Requirements, bool AvailableForWholeShift, bool Relevant);
 
