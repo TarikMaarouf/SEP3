@@ -148,7 +148,7 @@ Integrationstesten af samtidige godkendelser fandt en deadlock, når to godkende
 
 1. Log ind som `kontor@strandskolen.dk`, vælg "Mine vagter" og "Se ansøgere" ved "Dansk i 4.b". Anna er relevant og står først. Bo og Cecilie vises stadig, men som ikke relevante (D6). "Se begrundelse" viser hvorfor.
 2. Log ind som `bo@vikar.dk` i et andet vindue, og tilføj kompetencen "dansk" på profilen. Tryk "Se begrundelse" igen hos arbejdsgiveren. Bo opfylder nu kravet.
-3. Stop matchingserveren, og åbn ansøgerne igen. Siden viser "Vurderingen kan ikke foretages lige nu", mens resten af systemet virker (NFR-07).
+3. Stop matchingserveren, og åbn ansøgerne igen. Siden viser "Vurderingen kan ikke foretages lige nu", og ansøgerne står som "Ikke vurderet", men de kan stadig godkendes eller afvises (NFR-07).
 4. Godkend en ansøger. Vagten bliver tildelt, og de andre ansøgninger afvises.
 
 ## Databasen i DataGrip
