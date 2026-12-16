@@ -1,9 +1,0 @@
-@startuml
-|A1 Substitute|
-start
-:Opens own applications and upcoming shifts;
-|System|
-:Shows the applications with status pending, approved or rejected;
-:Shows upcoming shifts with time range and employer;
-stop
-@enduml

@@ -1,7 +1,0 @@
-@startuml
-actor "A1 Substitute" as Actor
-participant System
-
-Actor -> System : getOwnApplications()
-System --> Actor : applications with status and upcoming shifts with time range and employer
-@enduml
