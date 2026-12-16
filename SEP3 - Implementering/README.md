@@ -12,7 +12,7 @@ Webserverens design bygger på gruppens design fra mappen `Frontend C# - ShiftMa
 
 ## Sprog i koden
 
-Al kode, kontrakterne, databasen og alle diagrammer er på engelsk. Rapportens tekst, teksten på hjemmesiden og fejlbeskeder til brugeren er på dansk (DD6 i designdokumentets afsnit 4.1). Systemoperationerne har samme navn i analysen, designet og koden, fx `applyForShift` i Java og `ApplyForShiftAsync` i C#.
+Al kode, kontrakterne, databasen og alle diagrammer er på engelsk. Rapportens tekst, teksten på hjemmesiden og fejlbeskeder til brugeren er på dansk (DD6 i designdokumentets afsnit 4.1). Systemoperationerne har samme navn i designet og koden, fx `applyForShift` i Java og `ApplyForShiftAsync` i C#. Analysedokumentet bruger de danske navne (fx `ansøgOmVagt`), og noten øverst i analysedokumentet viser, hvad de hedder på engelsk.
 
 | Begreb         | Koden          | Databasen                          |
 | -------------- | -------------- | ---------------------------------- |
